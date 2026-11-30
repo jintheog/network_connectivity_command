@@ -270,8 +270,11 @@
   const READY = { ready: ['준비됨', 'ok'], problem: ['문제 있음', 'fail'], unknown: ['판정 불가', 'warn'] };
   const fixText = (c, k) => { const f = (c.fixes || []).find(x => x[0] === k); return f ? f[1] : ''; };
 
+  // 0단계 카드에서 처음 나오는 말: 그 말이 처음 나온 칸 끝에 붙인다 (c.terms[칸] = [[말, 설명], ...])
+  const termsHTML = list => list && list.length ? '<div class="terms"><p class="terms-title">처음 나오는 말</p><dl>' + list.map(t => '<dt>' + esc(t[0]) + '</dt><dd>' + esc(t[1]) + '</dd>').join('') + '</dl></div>' : '';
   function setupGuideHTML(key, mode) {
     const c = D.CARDS[key], place = D.PLACES[c.place], e = envFor(mode);
+    const T = slot => termsHTML(c.terms && c.terms[slot]);
     const cmd = c.command(e);
     const holes = mode === 'real' && c.needs ? c.needs(e) : [];
     let cmdShown = esc(cmd);
@@ -285,14 +288,14 @@
         '<p class="small">' + (env.ipv4 ? 'VM 주소는 0-2에서 저장한 값을 채웠다. ' : 'VM 주소는 0-2에서 확인하면 자동으로 채워진다. ') + '계정 이름은 VM에 로그인할 때 쓰는 이름을 적는다. 둘 다 내 환경 정보에 저장한다.</p>';
     }
     if (mode === 'example' && c.editSsh) values += '<p><span class="ex-tag">예시</span> 예시 값 <code>' + esc(sshTarget(e)) + '</code>를 채웠다.</p>';
-    let h = step(++n, '이 명령으로 답할 질문', '<p class="ask">' + esc(c.question) + '</p>') +
-      (c.why ? step(++n, '왜 확인하는가', whyHTML(c.why, true)) : '') +
+    let h = step(++n, '이 명령으로 답할 질문', '<p class="ask">' + esc(c.question) + '</p>' + T('question')) +
+      (c.why ? step(++n, '왜 확인하는가', whyHTML(c.why, true) + T('why')) : '') +
       step(++n, '실행 위치', '<p class="place"><span>' + (place.kind === 'linux' ? 'Linux' : 'Windows') + '</span>' + esc(place.label) + '</p>' + place.detail.map(p => '<p>' + p + '</p>').join('')) +
       step(++n, '입력할 명령', '<p>' + esc(c.lead) + '</p><div class="cmdline"><span class="prompt" aria-hidden="true" title="프롬프트는 입력하지 않는다">' + esc(place.prompt) + '</span><code>' + cmdShown + '</code><button type="button" class="lab-copy" data-copy="' + esc(cmd) + '">복사</button></div>' +
         '<p class="small">회색 <code>' + esc(place.prompt) + '</code>는 프롬프트라서 입력하지 않는다.' + (holes.length ? ' <mark>' + holes.map(esc).join('</mark>, <mark>') + '</mark> 부분은 내 값으로 바꿔야 한다.' : '') + (c.place === 'vm-console' ? ' VMware 화면에서는 복사 버튼으로 붙여 넣을 수 없을 수 있다. 그때는 보고 직접 입력한다.' : '') + '</p>') +
-      step(++n, '명령의 뜻', '<dl class="parts">' + c.parts.map(p => '<dt><code>' + esc(p[0]) + '</code></dt><dd>' + esc(p[1]) + '</dd>').join('') + '</dl>') +
+      step(++n, '명령의 뜻', '<dl class="parts">' + c.parts.map(p => '<dt><code>' + esc(p[0]) + '</code></dt><dd>' + esc(p[1]) + '</dd>').join('') + '</dl>' + T('parts')) +
       step(++n, '바꿔야 할 값', values) +
-      step(++n, c.endsTitle || '언제 끝나는가', c.endsSteps ? '<ol class="setup-steps">' + c.endsSteps.map(s => '<li>' + esc(s) + '</li>').join('') + '</ol>' : '<p>' + esc(c.ends) + '</p>');
+      step(++n, c.endsTitle || '언제 끝나는가', c.endsSteps ? '<ol class="setup-steps">' + c.endsSteps.map(s => '<li>' + esc(s) + '</li>').join('') + '</ol>' + T('ends') : '<p>' + esc(c.ends) + '</p>' + T('ends'));
     if (c.example && c.example.shown) {
       h += step(++n, c.example.title || '출력 예시', '<p class="small"><span class="ex-tag">예시</span>' + esc(c.example.note) + '</p><div class="console ex-console"><div class="bar">출력 예시 · 내 VM의 값이 아니다</div><pre>' + esc(c.example.shown) + '</pre></div>');
     }
@@ -300,9 +303,9 @@
       let r = c.readingLead ? '<p>' + esc(c.readingLead) + '</p>' : '';
       if (c.readingLines) r += '<dl class="read-lines">' + c.readingLines.map(x => '<dt><code>' + esc(x[0]) + '</code></dt><dd>' + esc(x[1]) + '</dd>').join('') + '</dl>';
       else r += '<ul class="guide">' + c.reading.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>';
-      h += step(++n, c.readingTitle || '출력 읽기', r);
+      h += step(++n, c.readingTitle || '출력 읽기', r + T('reading'));
     }
-    h += step(++n, c.fixesTitle || '이렇게 나오면', '<ul class="fixes">' + c.fixes.map(f => '<li data-fix="' + esc(f[0]) + '">' + esc(f[1]) + '</li>').join('') + '</ul>' + (c.fixesOutro ? '<p>' + esc(c.fixesOutro) + '</p>' : ''));
+    h += step(++n, c.fixesTitle || '이렇게 나오면', '<ul class="fixes">' + c.fixes.map(f => '<li data-fix="' + esc(f[0]) + '">' + esc(f[1]) + '</li>').join('') + '</ul>' + (c.fixesOutro ? '<p>' + esc(c.fixesOutro) + '</p>' : '') + T('fixes'));
     return { html: '<div class="lab-guide">' + h + '</div>', n };
   }
 

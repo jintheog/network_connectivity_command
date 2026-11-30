@@ -105,3 +105,8 @@ details.optional summary b{display:inline-grid;place-items:center;min-width:22px
 .callout-title{font-weight:700;color:#7a4b0c}
 p.why{margin:4px 0 10px}
 @media(max-width:650px){.guide-table{font-size:13px}.guide-table th,.guide-table td{padding:6px 7px}.flow{flex-direction:column}.flow li:not(:last-child):after{content:"↓";right:auto;left:14px;top:100%}}
+/* ===== 0단계 카드 · 처음 나오는 말 ===== */
+.terms{margin:10px 0 4px;padding:8px 12px;border:1px dashed #b8c9c4;border-radius:8px;background:#fafcfb}
+.terms-title{margin:0 0 4px!important;font-size:13px;font-weight:700;color:#17463a}
+.terms dl{margin:0;display:grid;grid-template-columns:max-content 1fr;gap:4px 12px;font-size:14px}.terms dt{font-weight:700;color:#17463a}.terms dd{margin:0}
+@media(max-width:650px){.terms dl{grid-template-columns:1fr}.terms dd{margin-bottom:6px}}
