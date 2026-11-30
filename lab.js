@@ -60,8 +60,10 @@
   const step = (n, title, body, cls) => '<section class="lab-step' + (cls ? ' ' + cls : '') + '"><h4><b>' + n + '</b>' + title + '</h4>' + body + '</section>';
 
   // 안내 칸 뒤에 붙는 칸 수(출력 예시, 이렇게 나오면). 작업 칸 번호를 이만큼 민다.
-  const extraSteps = c => (c.example && c.example.shown ? 1 : 0) + (c.fixes ? 1 : 0);
+  const extraSteps = c => (c.why ? 1 : 0) + (c.example && c.example.shown ? 1 : 0) + (c.fixes ? 1 : 0);
   const W = (key, n) => n + extraSteps(D.CARDS[key]);
+  // '왜 확인하는가' 칸 (문자열 하나 또는 문단 배열). 0단계 카드는 글자 그대로(esc) 보여준다.
+  const whyHTML = (w, plain) => [].concat(w).map(x => '<p class="why">' + (plain ? esc(x) : x) + '</p>').join('');
   // 명령 줄 하나 (바꿔야 할 자리는 <mark>로 표시)
   function cmdLine(cmd, holes, prompt) {
     let shown = esc(cmd);
@@ -75,7 +77,7 @@
       '<p class="small">회색 <code>' + esc(prompt) + '</code>는 프롬프트라서 복사되지 않는다. 한 번에 명령 하나만 입력하고, 결과를 붙여 넣어 읽은 뒤 다음 명령으로 넘어간다.' + (holes.length ? ' <mark>' + holes.map(esc).join('</mark>, <mark>') + '</mark> 부분은 내 값으로 바꿔야 한다.' : '') + '</p>';
   }
   function moreGuideHTML(c) {
-    let h = '', n = 7;
+    let h = '', n = 7 + (c.why ? 1 : 0);
     if (c.example && c.example.shown) {
       h += step(++n, c.example.title || '출력 예시', '<p class="small"><span class="ex-tag">예시</span>' + esc(c.example.shownNote || '아래는 작성자의 VM에서 실제로 나온 출력이다. 내 VM의 값은 다르다.') + '</p>' +
         [].concat(c.example.shown).map(s => (s.label ? '<p class="cmd-label">' + s.label + '</p>' : '') + '<div class="console ex-console"><div class="bar">' + esc(s.bar || '출력 예시 · 내 VM의 값이 아니다') + '</div><pre>' + esc(s.text) + '</pre></div>').join(''));
@@ -92,6 +94,7 @@
     const hole = !c.commands && c.needs && c.needs(e);
     const cmdShown = hole ? esc(cmd).replace(esc(hole), '<mark>' + esc(hole) + '</mark>') : esc(cmd);
     let values = c.values(e);
+    const o = c.why ? 1 : 0; // '왜 확인하는가' 칸이 있으면 뒤 칸 번호를 하나 민다
     if (c.editDevice && mode === 'real') {
       const id = 'dev-' + (++uid);
       values += '<div class="dev-edit"><label for="' + id + '">장치 이름</label><input id="' + id + '" class="dev-input" value="' + esc(env.device || '') + '" placeholder="예: ens160" autocomplete="off" spellcheck="false"><button type="button" class="minor dev-apply">명령에 채우기</button></div>';
@@ -103,13 +106,14 @@
         '<p class="small">회색 <code>' + esc(place.prompt) + '</code>는 프롬프트라서 복사되지 않는다. 한 번에 이 명령 하나만 입력한다.' + (hole ? ' <mark>' + esc(hole) + '</mark> 부분은 내 값으로 바꿔야 한다.' : '') + '</p>';
     return '<div class="lab-guide">' +
       step(1, '이 명령으로 답할 질문', '<p class="ask">' + c.question + '</p>') +
-      step(2, '어디에서 실행하는가', '<p class="place"><span>' + (place.kind === 'linux' ? 'Linux' : 'Windows') + '</span>' + esc(place.label) + '</p>' + place.detail.map(p => '<p>' + p + '</p>').join('') +
+      (c.why ? step(2, '왜 확인하는가', whyHTML(c.why)) : '') +
+      step(2 + o, '어디에서 실행하는가', '<p class="place"><span>' + (place.kind === 'linux' ? 'Linux' : 'Windows') + '</span>' + esc(place.label) + '</p>' + place.detail.map(p => '<p>' + p + '</p>').join('') +
         (place.connect ? '<p class="connect">0-4의 접속 명령 (Windows PowerShell에서 실행): <code>' + esc(place.connect(e)) + '</code>' + (mode === 'real' && (!env.user || !env.ipv4) ? ' <span class="small">0-2와 0-4를 마치면 내 값이 채워진다.</span>' : '') + '</p>' : '')) +
-      step(3, '입력할 명령', cmdStep) +
-      step(4, c.commands ? '단어·옵션·인자의 뜻' : '단어·옵션의 뜻', '<dl class="parts">' + c.parts.map(p => '<dt><code>' + p[0] + '</code></dt><dd>' + p[1] + '</dd>').join('') + '</dl>') +
-      step(5, '바꿔야 할 값', '<p>' + values + '</p>') +
-      step(6, '언제 끝나는가', '<p>' + c.ends + '</p>') +
-      step(7, '어디서부터 어디까지 복사하는가', '<ul class="copy-range"><li><b>시작</b> ' + c.copy.from + '</li><li><b>끝</b> ' + c.copy.to + '</li><li>' + c.copy.extra + '</li><li><b>실패했을 때</b> ' + c.copy.fail + '</li></ul>') +
+      step(3 + o, '입력할 명령', cmdStep) +
+      step(4 + o, c.commands ? '단어·옵션·인자의 뜻' : '단어·옵션의 뜻', '<dl class="parts">' + c.parts.map(p => '<dt><code>' + p[0] + '</code></dt><dd>' + p[1] + '</dd>').join('') + '</dl>') +
+      step(5 + o, '바꿔야 할 값', '<p>' + values + '</p>') +
+      step(6 + o, '언제 끝나는가', '<p>' + c.ends + '</p>') +
+      step(7 + o, '어디서부터 어디까지 복사하는가', '<ul class="copy-range"><li><b>시작</b> ' + c.copy.from + '</li><li><b>끝</b> ' + c.copy.to + '</li><li>' + c.copy.extra + '</li><li><b>실패했을 때</b> ' + c.copy.fail + '</li></ul>') +
       moreGuideHTML(c) +
       '</div>';
   }
@@ -281,7 +285,8 @@
         '<p class="small">' + (env.ipv4 ? 'VM 주소는 0-2에서 저장한 값을 채웠다. ' : 'VM 주소는 0-2에서 확인하면 자동으로 채워진다. ') + '계정 이름은 VM에 로그인할 때 쓰는 이름을 적는다. 둘 다 내 환경 정보에 저장한다.</p>';
     }
     if (mode === 'example' && c.editSsh) values += '<p><span class="ex-tag">예시</span> 예시 값 <code>' + esc(sshTarget(e)) + '</code>를 채웠다.</p>';
-    let h = step(++n, '이 명령으로 답할 질문', '<p class="ask">' + esc(c.question) + '</p>' + (c.why ? '<p>' + esc(c.why) + '</p>' : '')) +
+    let h = step(++n, '이 명령으로 답할 질문', '<p class="ask">' + esc(c.question) + '</p>') +
+      (c.why ? step(++n, '왜 확인하는가', whyHTML(c.why, true)) : '') +
       step(++n, '실행 위치', '<p class="place"><span>' + (place.kind === 'linux' ? 'Linux' : 'Windows') + '</span>' + esc(place.label) + '</p>' + place.detail.map(p => '<p>' + p + '</p>').join('')) +
       step(++n, '입력할 명령', '<p>' + esc(c.lead) + '</p><div class="cmdline"><span class="prompt" aria-hidden="true" title="프롬프트는 입력하지 않는다">' + esc(place.prompt) + '</span><code>' + cmdShown + '</code><button type="button" class="lab-copy" data-copy="' + esc(cmd) + '">복사</button></div>' +
         '<p class="small">회색 <code>' + esc(place.prompt) + '</code>는 프롬프트라서 입력하지 않는다.' + (holes.length ? ' <mark>' + holes.map(esc).join('</mark>, <mark>') + '</mark> 부분은 내 값으로 바꿔야 한다.' : '') + (c.place === 'vm-console' ? ' VMware 화면에서는 복사 버튼으로 붙여 넣을 수 없을 수 있다. 그때는 보고 직접 입력한다.' : '') + '</p>') +
@@ -616,6 +621,37 @@
   }
 
   // ---------- 페이지 · 메뉴 ----------
+  // ---------- 안내 페이지 (카드가 없는 페이지) ----------
+  // 글 꾸밈: `코드`, **굵게**, ==노란 표시==
+  const md = s => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/==([^=]+)==/g, '<mark>$1</mark>');
+  const ENV_MAP = '<div class="env-map" role="img" aria-label="Windows PC 안에서 VMware가 VM을 실행하고, 가상 네트워크로 VM과 Windows PC를 잇는 그림">' +
+    '<div class="em-box em-host"><div class="em-label"><b>Windows PC</b> (호스트)</div>' +
+      '<div class="em-row"><div class="em-box em-tool"><b>PowerShell</b><small>ssh, Test-NetConnection</small></div>' +
+      '<div class="em-box em-vmware"><div class="em-label"><b>VMware</b></div>' +
+        '<div class="em-box em-vm"><b>VM</b><small>CentOS Stream (리눅스)</small><small>가상 랜카드 · 예: ens160</small></div></div></div>' +
+      '<div class="em-net"><b>가상 네트워크</b> <small>VMware가 만든 네트워크 · VM과 Windows PC가 함께 연결된다</small></div></div>' +
+    '<div class="em-out">↓ VMware NAT를 거쳐 인터넷으로</div></div>';
+  function guideBlock(b) {
+    if (typeof b === 'string') return '<p>' + md(b) + '</p>';
+    if (b.manuscript) return '<p>' + md(b.text) + '</p>';
+    if (b.envmap) return ENV_MAP;
+    if (b.ul) return '<ul class="guide">' + b.ul.map(x => '<li>' + md(x) + '</li>').join('') + '</ul>';
+    if (b.table) {
+      const t = b.table;
+      return '<div class="table-wrap"><table class="guide-table' + (t.cls ? ' ' + t.cls : '') + '"><thead><tr>' + t.head.map(x => '<th scope="col">' + md(x) + '</th>').join('') + '</tr></thead><tbody>' +
+        t.rows.map(r => '<tr>' + r.map((x, i) => i === 0 ? '<th scope="row">' + md(x) + '</th>' : '<td>' + md(x) + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>';
+    }
+    if (b.cmd) {
+      return '<div class="cmd-parts"><div class="cmd-tokens">' + b.cmd.map(x => '<span class="tok ' + x[1] + '"><code>' + esc(x[0]) + '</code><small>' + esc(x[2]) + '</small></span>').join('') + '</div>' +
+        '<dl class="parts">' + b.cmd.map(x => '<dt><code>' + esc(x[0]) + '</code> · ' + esc(x[2]) + '</dt><dd>' + md(x[3]) + '</dd>').join('') + '</dl></div>';
+    }
+    if (b.flow) return '<ol class="flow">' + b.flow.map(x => '<li>' + md(x) + '</li>').join('') + '</ol>';
+    if (b.callout) return '<div class="callout">' + (b.title ? '<p class="callout-title">' + md(b.title) + '</p>' : '') + '<p>' + md(b.text) + '</p></div>';
+    return '';
+  }
+  const guidePageHTML = p => p.sections.map((s, i) => '<article class="card guide-card"><h3><span class="card-no">' + (i + 1) + '</span>' + md(s.title) + '</h3>' + s.blocks.map(guideBlock).join('') + '</article>').join('') +
+    (D.PAGES[1] ? '<p class="after"><a class="next-link" href="#' + D.PAGES[1].id + '">시작: ' + esc(D.PAGES[1].no) + ' ' + esc(D.PAGES[1].title) + ' →</a></p>' : '');
+
   function pageOf(cardKey) { const p = D.PAGES.find(x => x.cards.indexOf(cardKey) >= 0); return p ? p.id : ''; }
 
   function build() {
@@ -629,7 +665,8 @@
     });
     menu.innerHTML = html;
     const introHTML = p => (p.introTitle ? '<h3 class="intro-title">' + esc(p.introTitle) + '</h3>' : '') + [].concat(p.intro || []).map(x => '<p class="intro">' + esc(x) + '</p>').join('');
-    pages.innerHTML = D.PAGES.map(p => '<section class="lab-page" id="' + p.id + '" hidden><div class="heading"><span class="section-no">' + esc(D.CARDS[p.cards[0]].no.split('-')[0]) + '단계</span><h2>' + esc(p.title) + '</h2></div>' + introHTML(p) +
+    pages.innerHTML = D.PAGES.map(p => '<section class="lab-page" id="' + p.id + '" hidden><div class="heading"><span class="section-no">' + (p.guide ? esc(p.no) : esc(D.CARDS[p.cards[0]].no.split('-')[0]) + '단계') + '</span><h2>' + esc(p.title) + '</h2></div>' + introHTML(p) +
+      (p.guide ? guidePageHTML(p) : '') +
       p.cards.map(k => '<article class="card lab-card" data-key="' + k + '">' + cardHTML(k) + '</article>').join('') + '</section>').join('');
     bindCards(pages);
     menu.addEventListener('click', e => { const a = e.target.closest('a'); if (a && a.hash === location.hash) route(location.hash, true); });
@@ -658,6 +695,7 @@
     if (!label) return;
     if (!current) { label.textContent = '예전 실습 · 모의 터미널'; return; }
     const p = D.PAGES.find(x => x.id === current);
+    if (p.guide) { label.textContent = '안내 · 실습 전에 읽기'; return; }
     const ms = p.cards.map(modeOf);
     label.textContent = ms.every(m => m === 'example') ? '예시로 연습 · 예시 출력 사용 중' : '실제 터미널 실습 · 내 출력 사용 중';
   }
