@@ -80,10 +80,10 @@
     let h = '', n = 7 + (c.why ? 1 : 0);
     if (c.example && c.example.shown) {
       h += step(++n, c.example.title || '출력 예시', '<p class="small"><span class="ex-tag">예시</span>' + esc(c.example.shownNote || '아래는 작성자의 VM에서 실제로 나온 출력이다. 내 VM의 값은 다르다.') + '</p>' +
-        [].concat(c.example.shown).map(s => (s.label ? '<p class="cmd-label">' + s.label + '</p>' : '') + '<div class="console ex-console"><div class="bar">' + esc(s.bar || '출력 예시 · 내 VM의 값이 아니다') + '</div><pre>' + esc(s.text) + '</pre></div>').join(''));
+        [].concat(c.example.shown).map(s => (s.label ? '<p class="cmd-label">' + s.label + '</p>' : '') + '<div class="console ex-console"><div class="bar">' + esc(s.bar || '출력 예시 · 내 VM의 값이 아니다') + '</div><pre>' + esc(s.text) + '</pre></div>').join('') + termsHTML(c.terms && c.terms.example));
     }
     if (c.fixes) {
-      h += step(++n, '이렇게 나오면', '<ul class="fixes">' + c.fixes.map(f => '<li data-fix="' + esc(f[0]) + '">' + f[1] + '</li>').join('') + '</ul>');
+      h += step(++n, '이렇게 나오면', '<ul class="fixes">' + c.fixes.map(f => '<li data-fix="' + esc(f[0]) + '">' + f[1] + '</li>').join('') + '</ul>' + termsHTML(c.terms && c.terms.fixes));
     }
     return h;
   }
@@ -95,6 +95,7 @@
     const cmdShown = hole ? esc(cmd).replace(esc(hole), '<mark>' + esc(hole) + '</mark>') : esc(cmd);
     let values = c.values(e);
     const o = c.why ? 1 : 0; // '왜 확인하는가' 칸이 있으면 뒤 칸 번호를 하나 민다
+    const T = slot => termsHTML(c.terms && c.terms[slot]);
     if (c.editDevice && mode === 'real') {
       const id = 'dev-' + (++uid);
       values += '<div class="dev-edit"><label for="' + id + '">장치 이름</label><input id="' + id + '" class="dev-input" value="' + esc(env.device || '') + '" placeholder="예: ens160" autocomplete="off" spellcheck="false"><button type="button" class="minor dev-apply">명령에 채우기</button></div>';
@@ -105,15 +106,15 @@
       : '<p>' + c.lead + '</p><div class="cmdline"><span class="prompt" aria-hidden="true" title="프롬프트는 입력하지 않는다">' + esc(place.prompt) + '</span><code>' + cmdShown + '</code><button type="button" class="lab-copy" data-copy="' + esc(cmd) + '">복사</button></div>' +
         '<p class="small">회색 <code>' + esc(place.prompt) + '</code>는 프롬프트라서 복사되지 않는다. 한 번에 이 명령 하나만 입력한다.' + (hole ? ' <mark>' + esc(hole) + '</mark> 부분은 내 값으로 바꿔야 한다.' : '') + '</p>';
     return '<div class="lab-guide">' +
-      step(1, '이 명령으로 답할 질문', '<p class="ask">' + c.question + '</p>') +
-      (c.why ? step(2, '왜 확인하는가', whyHTML(c.why)) : '') +
+      step(1, '이 명령으로 답할 질문', '<p class="ask">' + c.question + '</p>' + T('question')) +
+      (c.why ? step(2, '왜 확인하는가', whyHTML(c.why) + T('why')) : '') +
       step(2 + o, '어디에서 실행하는가', '<p class="place"><span>' + (place.kind === 'linux' ? 'Linux' : 'Windows') + '</span>' + esc(place.label) + '</p>' + place.detail.map(p => '<p>' + p + '</p>').join('') +
         (place.connect ? '<p class="connect">0-4의 접속 명령 (Windows PowerShell에서 실행): <code>' + esc(place.connect(e)) + '</code>' + (mode === 'real' && (!env.user || !env.ipv4) ? ' <span class="small">0-2와 0-4를 마치면 내 값이 채워진다.</span>' : '') + '</p>' : '')) +
       step(3 + o, '입력할 명령', cmdStep) +
-      step(4 + o, c.commands ? '단어·옵션·인자의 뜻' : '단어·옵션의 뜻', '<dl class="parts">' + c.parts.map(p => '<dt><code>' + p[0] + '</code></dt><dd>' + p[1] + '</dd>').join('') + '</dl>') +
-      step(5 + o, '바꿔야 할 값', '<p>' + values + '</p>') +
-      step(6 + o, '언제 끝나는가', '<p>' + c.ends + '</p>') +
-      step(7 + o, '어디서부터 어디까지 복사하는가', '<ul class="copy-range"><li><b>시작</b> ' + c.copy.from + '</li><li><b>끝</b> ' + c.copy.to + '</li><li>' + c.copy.extra + '</li><li><b>실패했을 때</b> ' + c.copy.fail + '</li></ul>') +
+      step(4 + o, c.commands ? '단어·옵션·인자의 뜻' : '단어·옵션의 뜻', '<dl class="parts">' + c.parts.map(p => '<dt><code>' + p[0] + '</code></dt><dd>' + p[1] + '</dd>').join('') + '</dl>' + T('parts')) +
+      step(5 + o, '바꿔야 할 값', '<p>' + values + '</p>' + T('values')) +
+      step(6 + o, '언제 끝나는가', '<p>' + c.ends + '</p>' + T('ends')) +
+      step(7 + o, '어디서부터 어디까지 복사하는가', '<ul class="copy-range"><li><b>시작</b> ' + c.copy.from + '</li><li><b>끝</b> ' + c.copy.to + '</li><li>' + c.copy.extra + '</li><li><b>실패했을 때</b> ' + c.copy.fail + '</li></ul>' + T('copy')) +
       moreGuideHTML(c) +
       '</div>';
   }
@@ -154,7 +155,7 @@
           (res.status !== 'ok' ? '<p class="no-wrong">명령이 잘못된 것이 아니라 이런 결과가 나온 것이다. 오답으로 처리하지 않고, 이 출력 그대로 아래 질문에 답한다.</p>' : '') + '</div>';
       }
       if (res.notes.length) body += '<ul class="notes">' + res.notes.map(n => '<li>' + esc(n) + '</li>').join('') + '</ul>';
-      body += '<p><b>출력 읽는 법</b></p><ul class="guide">' + c.reading.map(r => '<li>' + r + '</li>').join('') + '</ul><p>이 내용을 보며 아래 질문에 답한다.</p>';
+      body += '<p><b>출력 읽는 법</b></p><ul class="guide">' + c.reading.map(r => '<li>' + r + '</li>').join('') + '</ul>' + termsHTML(c.terms && c.terms.reading) + '<p>이 내용을 보며 아래 질문에 답한다.</p>';
     } else {
       body += '<div class="redo"><p>' + esc(res.message) + '</p>';
       const fix = c.fixFor ? c.fixFor(res, envFor(mode)) : null;
