@@ -578,7 +578,7 @@
       '접속을 끝낼 때는 exit를 입력한다. 프롬프트가 다시 PS C:\\...> 로 돌아온다.',
     ],
     example: {
-      output: 'PS C:\\Users\\jin> ssh jin@172.16.89.128\nThe authenticity of host \'172.16.89.128 (172.16.89.128)\' can\'t be established.\nED25519 key fingerprint is SHA256:(예시 지문).\nAre you sure you want to continue connecting (yes/no/[fingerprint])? yes\nWarning: Permanently added \'172.16.89.128\' (ED25519) to the list of known hosts.\njin@172.16.89.128\'s password:\nLast login: Wed Nov 25 17:52:07 2026 from 172.16.89.1\njin@localhost:~$',
+      output: 'PS C:\\Users\\user> ssh jin@172.16.89.128\nThe authenticity of host \'172.16.89.128 (172.16.89.128)\' can\'t be established.\nED25519 key fingerprint is SHA256:(예시 지문).\nAre you sure you want to continue connecting (yes/no/[fingerprint])? yes\nWarning: Permanently added \'172.16.89.128\' (ED25519) to the list of known hosts.\njin@172.16.89.128\'s password:\nLast login: Wed Nov 25 17:52:07 2026 from 172.16.89.1\njin@localhost:~$',
       note: '아래 값(jin, 172.16.89.128)은 예시다. 내 계정 이름과 VM 주소는 다르다.',
     },
     reading: [],
@@ -1375,7 +1375,7 @@
     gradeOn: ['fail'],
     example: {
       shown: [{ label: '(1) <code>Test-NetConnection 172.16.89.128 -Port 22</code>', text: SAMPLE_TNC_OK }, { label: '(2) <code>Test-NetConnection 172.16.89.128 -Port 443</code>', text: SAMPLE_TNC_FAIL }],
-      output: 'PS C:\\Users\\jin> Test-NetConnection 192.168.10.130 -Port 22\n' + toExample(SAMPLE_TNC_OK),
+      output: 'PS C:\\Users\\user> Test-NetConnection 192.168.10.130 -Port 22\n' + toExample(SAMPLE_TNC_OK),
       note: '아래 값(192.168.10.130, 192.168.10.1)은 예시다. 내 VM과 Windows PC의 값과 다르다.',
     },
     reading: [
