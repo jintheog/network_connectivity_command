@@ -444,6 +444,22 @@
     no: '0-3',
     title: '실습 도구가 설치되어 있는가? — sudo dnf install',
     question: '1단계에서 쓸 nslookup, traceroute, nc 명령이 준비되어 있는가?',
+    why: '최소 설치된 리눅스에는 nslookup, traceroute, nc가 들어 있지 않을 수 있다. 없으면 1단계의 nslookup(1-5), nc(1-8), traceroute(1-10)에서 command not found가 나와 실습을 할 수 없다. 그래서 1단계에 들어가기 전에 한 번에 설치해 둔다.',
+    terms: {
+      parts: [
+        ['관리자 권한과 root', 'root는 리눅스의 관리자 계정 이름으로, 시스템의 모든 것을 바꿀 수 있다. 일반 계정은 sudo를 붙여 그 명령 하나만 관리자 권한으로 실행한다. 0-1의 루트 디렉터리(맨 앞의 /)와는 다른 것이다.'],
+      ],
+      ends: [
+        ['Complete!와 Nothing to do.', 'Complete!는 새로 설치한 패키지가 있고 설치가 끝났다는 뜻이다. Nothing to do.는 설치할 것이 하나도 없다, 곧 세 패키지가 모두 이미 설치되어 있다는 뜻이다. 둘 다 정상으로 끝난 것이다.'],
+      ],
+      reading: [
+        ['패키지 저장소(repository)', '설치할 수 있는 패키지를 모아 두고 내려받게 해 주는 인터넷의 서버다. 줄 맨 앞의 CentOS Stream 10 - BaseOS가 저장소 이름이고, 표의 Repository 칸은 그 패키지를 받아 올 저장소다.'],
+        ['패키지 이름 뒤의 값', '9.18.33-31.el10.x86_64 같은 부분은 버전과 대상 시스템이다. el10은 RHEL 10 계열용, x86_64는 64비트 PC용이라는 뜻이다.'],
+      ],
+      fixes: [
+        ['sudoers', 'sudo를 쓸 수 있는 계정을 적어 둔 설정 파일이다. 여기에 없는 계정은 sudo를 쓸 수 없다.'],
+      ],
+    },
     place: 'vm-console',
     command: () => 'sudo dnf install -y bind-utils traceroute nmap-ncat',
     lead: 'VMware 화면 안의 VM 터미널에서 아래 명령을 입력하고 Enter를 누른다.',
@@ -509,7 +525,23 @@
     no: '0-4',
     title: '내 Windows PC에서 VM에 접속할 수 있는가? — ssh',
     question: 'Windows PC에서 VM에 원격으로 접속해 명령을 실행할 수 있는가?',
-    why: '왜 필요한가: VMware 화면 안의 터미널은 Windows와 복사·붙여넣기가 되지 않을 수 있다. Windows의 PowerShell에서 SSH로 VM에 접속하면 명령은 VM에서 실행되고 출력은 PowerShell 창에 나타난다. 그래서 평소처럼 복사할 수 있다. 1단계부터는 이 방법으로 실습한다.',
+    why: ['왜 필요한가: VMware 화면 안의 터미널은 Windows와 복사·붙여넣기가 되지 않을 수 있다. Windows의 PowerShell에서 SSH로 VM에 접속하면 명령은 VM에서 실행되고 출력은 PowerShell 창에 나타난다. 그래서 평소처럼 복사할 수 있다. 1단계부터는 이 방법으로 실습한다.',
+      '접속이 안 되면 1단계의 출력을 Windows로 복사해 앱에 붙여 넣을 수 없고, Windows에서 VM으로 연결을 검사하는 1-9 Test-NetConnection도 진행하기 어렵다.'],
+    terms: {
+      question: [
+        ['원격 접속', '내 컴퓨터에 앉은 채로 네트워크를 거쳐 다른 컴퓨터에 들어가 명령을 실행하는 것이다. 이 실습에서는 Windows PC에서 VM으로 원격 접속한다.'],
+      ],
+      parts: [
+        ['계정', '컴퓨터를 쓰는 사람마다 만든 이름과 비밀번호의 묶음이다. VM에 리눅스를 설치할 때 만든 계정으로 로그인한다.'],
+        ['암호화된 연결', '주고받는 내용을 정해진 상대만 풀 수 있는 형태로 바꿔 보내는 연결이다. 중간에서 누가 엿보더라도 비밀번호나 명령 내용을 읽을 수 없다.'],
+      ],
+      ends: [
+        ['fingerprint 질문', 'fingerprint(지문)는 접속할 컴퓨터가 가진 고유한 키를 짧게 줄인 값이다. 처음 접속하면 내 PC가 이 컴퓨터를 아직 모르기 때문에 맞는 상대인지 묻는다. yes를 입력하면 이 지문을 내 PC에 기억해 두고, 나중에 같은 주소에서 다른 지문이 나오면 경고한다.'],
+      ],
+      fixes: [
+        ['systemctl enable --now', 'systemctl은 서비스(뒤에서 계속 돌아가는 프로그램)를 켜고 끄는 명령이다. enable --now는 지금 바로 켜고, 다음에 VM을 켤 때도 자동으로 켜라는 뜻이다.'],
+      ],
+    },
     place: 'win-ps',
     command: env => 'ssh ' + sshTarget(env),
     needs: env => [env.user ? null : '계정이름', env.ipv4 ? null : 'VM주소'].filter(Boolean),
