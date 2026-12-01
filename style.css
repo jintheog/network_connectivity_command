@@ -110,3 +110,9 @@ p.why{margin:4px 0 10px}
 .terms-title{margin:0 0 4px!important;font-size:13px;font-weight:700;color:#17463a}
 .terms dl{margin:0;display:grid;grid-template-columns:max-content 1fr;gap:4px 12px;font-size:14px}.terms dt{font-weight:700;color:#17463a}.terms dd{margin:0}
 @media(max-width:650px){.terms dl{grid-template-columns:1fr}.terms dd{margin-bottom:6px}}
+.concept-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr)); gap:16px; margin:18px 0; align-items:start; }
+.concept-source { min-width:0; border:1px solid #d9e1e2; border-radius:8px; padding:16px; }
+.concept-work pre { max-height:18em; overflow:auto; padding:12px; border-radius:6px; background:#142931; color:#e2efef; }
+.concept-work .source { color:#235e4d; margin:8px 0; }
+.concept-answer { margin:18px 0; }
+.concept-feedback h4 { margin:16px 0 4px; }

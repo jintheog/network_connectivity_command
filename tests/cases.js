@@ -75,7 +75,7 @@
     sshFirstLogin: "PS C:\\Users\\jin> ssh jin@172.16.89.128\nThe authenticity of host '172.16.89.128 (172.16.89.128)' can't be established.\nED25519 key fingerprint is SHA256:Qx3o1n0mXf2kq9C8Yb7Lr2dW5uVtA6sZ0hPeJcK4gM8.\nThis key is not known by any other names.\nAre you sure you want to continue connecting (yes/no/[fingerprint])? yes\nWarning: Permanently added '172.16.89.128' (ED25519) to the list of known hosts.\njin@172.16.89.128's password:\nPermission denied, please try again.\njin@172.16.89.128's password:\nLast login: Wed Nov 25 17:52:07 2026 from 172.16.89.1\n[jin@localhost ~]$ ",
   };
 
-  function runCases(A, sampleText, D) {
+  function runCases(A, sampleText, D, concepts) {
     const linux = A.parseSamples(sampleText.linux);
     const win = A.parseSamples(sampleText.win);
     const setup = A.parseSamples(sampleText.setup || '');
@@ -657,6 +657,62 @@
         t.ok(seen.skip); t.eq(card.fixFor(r), 'uncertain');
         t.ok(status === 'partial' ? /빠졌다/.test(r.message) : /판정하기 어렵다/.test(r.message));
       }
+    });
+    test('2단계 첫 방문과 수기 기록은 터미널 원문을 만들지 않는다', t => {
+      const empty = concepts.record('ping', { ipv4: '10.0.0.2' }, {}, 0);
+      const manual = concepts.record('setup-ssh', { answers: { 'setup.ssh.result': '로그인했다' } }, {}, 0);
+      t.eq([empty.text, empty.result, manual.text, manual.result], ['', null, '', null]);
+      t.eq(manual.source, '내가 기록한 접속 결과');
+    });
+    test('2단계 실제 출력과 분석 결과를 재사용하고 예시로 전환해도 원문을 보존한다', t => {
+      const text = W('Test-NetConnection 172.16.89.128 -Port 443');
+      const previous = { text, result: A.analyze(text) };
+      const real = concepts.record('tnc', previous, {}, 0);
+      const ex = concepts.record('tnc', previous, {mode:'example'}, 0);
+      t.ok(real.result === previous.result); t.eq(real.text, text);
+      t.ok(concepts.direction(real).includes('443번')); t.eq(ex.source, '예시 출력');
+      t.ok(concepts.summary(ex).includes('True')); t.ok(concepts.summary(real).includes('False'));
+    });
+    test('2단계의 네 근거 문제는 실제 출력의 정답·오답·미입력을 구분한다', t => {
+      for (const [key, text] of [['ip-addr-dev', L('ip addr show dev ens160')], ['route-get', L('ip route get 8.8.8.8')], ['nslookup', L('nslookup no-such-name.invalid')], ['tnc', W('Test-NetConnection 172.16.89.128 -Port 22')]]) {
+        const rec = concepts.record(key, {}, {mode:'paste', text}, 0);
+        const line = concepts.answerLines(rec)[0];
+        t.ok(line && text.includes(line)); t.eq(concepts.judge(rec, line), '정답');
+        t.eq(concepts.judge(rec, text.split('\n')[0] === line ? 'cache' : text.split('\n')[0] || '다른 줄'), '다시 확인');
+        t.eq(concepts.judge(rec, ''), '미입력');
+      }
+    });
+    test('2단계에 다른 명령을 붙여 넣으면 해당 활동의 근거로 채점하지 않는다', t => {
+      const rec = concepts.record('tnc', {}, { mode:'paste', text:L('ss -lnt') }, 0);
+      t.eq(rec.result.status, 'other'); t.eq(concepts.answerLines(rec), []); t.eq(concepts.judge(rec, 'LISTEN'), '판정 보류');
+    });
+    test('2-5는 가린 검사마다 별도 다음 행동과 추론 범위를 제시한다', t => {
+      const last = concepts.pages[4];
+      t.eq(last.sources, ['ping','ss','tnc','setup-ssh']);
+      t.eq(new Set(last.sources.map(k => concepts.next[k])).size, 4);
+      for (const [k,pattern] of [['ping',/ICMP/],['ss',/ss -lnt/],['tnc',/Test-NetConnection/],['setup-ssh',/SSH 로그인을 시도하고 인증 뒤/]]) t.ok(pattern.test(concepts.next[k]));
+    });
+    test('2-4 근거 선택지의 값은 Windows 원문 안의 연속 공백을 보존한다', t => {
+      const text = W('Test-NetConnection 172.16.89.128 -Port 443');
+      const host = {};
+      concepts.open(host, concepts.pages[3], key => ({text:key === 'tnc' ? text : ''}), s => String(s));
+      const line = text.split(/\r?\n/).find(l => l.startsWith('TcpTestSucceeded'));
+      t.ok(host.innerHTML.includes('value="' + line + '"'), '브라우저가 선택지 표시 문구의 공백을 접어도 값은 원문과 같아야 한다');
+    });
+    test('2-5 가림을 바꾸면 해당 원문과 이전 해설이 화면에서 사라진다', t => {
+      const host = {querySelector: () => ({scrollIntoView() {}})};
+      const page = Object.assign({}, concepts.pages[4], {id:'test-hidden'});
+      concepts.open(host, page, () => ({}), s => String(s));
+      host.onclick({target:{dataset:{examples:''}}});
+      t.ok(!host.innerHTML.includes('data-source="setup-ssh"') && !host.innerHTML.includes('Last login:'));
+      host.onsubmit({preventDefault() {}});
+      t.ok(host.innerHTML.includes('미입력 ·'));
+      for (let i = 0; i < 4; i++) host.oninput({target:{dataset:{writing:String(i)}, value:'자유롭게 쓴 관찰'}});
+      host.onsubmit({preventDefault() {}});
+      t.ok(host.innerHTML.includes(concepts.next['setup-ssh']));
+      host.onchange({target:{dataset:{hidden:''}, value:'tnc'}});
+      t.ok(!host.innerHTML.includes('data-source="tnc"') && !host.innerHTML.includes('TcpTestSucceeded : True'));
+      t.ok(!host.innerHTML.includes(concepts.next['setup-ssh']));
     });
     const passed = results.filter(r => r.ok).length;
     return { results, passed, failed: results.length - passed, total: results.length };

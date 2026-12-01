@@ -669,7 +669,8 @@
     });
     menu.innerHTML = html;
     const introHTML = p => (p.introTitle ? '<h3 class="intro-title">' + esc(p.introTitle) + '</h3>' : '') + [].concat(p.intro || []).map(x => '<p class="intro">' + esc(x) + '</p>').join('');
-    pages.innerHTML = D.PAGES.map(p => '<section class="lab-page" id="' + p.id + '" hidden><div class="heading"><span class="section-no">' + (p.guide ? esc(p.no) : esc(D.CARDS[p.cards[0]].no.split('-')[0]) + '단계') + '</span><h2>' + esc(p.title) + '</h2></div>' + introHTML(p) +
+    pages.innerHTML = D.PAGES.map(p => '<section class="lab-page" id="' + p.id + '" hidden><div class="heading"><span class="section-no">' + (p.concept ? esc(p.no) : p.guide ? esc(p.no) : esc(D.CARDS[p.cards[0]].no.split('-')[0]) + '단계') + '</span><h2>' + esc(p.title) + '</h2></div>' + introHTML(p) +
+      (p.concept ? '<div class="concept-work"></div>' : '') +
       (p.guide ? guidePageHTML(p) : '') +
       p.cards.map(k => '<article class="card lab-card" data-key="' + k + '">' + cardHTML(k) + '</article>').join('') + '</section>').join('');
     bindCards(pages);
@@ -700,6 +701,7 @@
     if (!current) { label.textContent = '예전 실습 · 모의 터미널'; return; }
     const p = D.PAGES.find(x => x.id === current);
     if (p.guide) { label.textContent = '안내 · 실습 전에 읽기'; return; }
+    if (p.concept) { label.textContent = '개념 이해 · 출력 비교'; return; }
     const ms = p.cards.map(modeOf);
     label.textContent = ms.every(m => m === 'example') ? '예시로 연습 · 예시 출력 사용 중' : '실제 터미널 실습 · 내 출력 사용 중';
   }
@@ -719,6 +721,7 @@
     current = page ? page.id : null;
     syncHeader();
     if (!page) return false;
+    if (page.concept) window.LabConcepts.open(by(page.id).querySelector('.concept-work'), page, key => S(key, 'real'), esc);
     const i = D.PAGES.indexOf(page);
     [['prev', D.PAGES[i - 1]], ['next', D.PAGES[i + 1]]].forEach(([id2, p]) => {
       const a = by(id2);
