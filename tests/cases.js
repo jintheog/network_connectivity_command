@@ -75,7 +75,7 @@
     sshFirstLogin: "PS C:\\Users\\jin> ssh jin@172.16.89.128\nThe authenticity of host '172.16.89.128 (172.16.89.128)' can't be established.\nED25519 key fingerprint is SHA256:Qx3o1n0mXf2kq9C8Yb7Lr2dW5uVtA6sZ0hPeJcK4gM8.\nThis key is not known by any other names.\nAre you sure you want to continue connecting (yes/no/[fingerprint])? yes\nWarning: Permanently added '172.16.89.128' (ED25519) to the list of known hosts.\njin@172.16.89.128's password:\nPermission denied, please try again.\njin@172.16.89.128's password:\nLast login: Wed Nov 25 17:52:07 2026 from 172.16.89.1\n[jin@localhost ~]$ ",
   };
 
-  function runCases(A, sampleText) {
+  function runCases(A, sampleText, D) {
     const linux = A.parseSamples(sampleText.linux);
     const win = A.parseSamples(sampleText.win);
     const setup = A.parseSamples(sampleText.setup || '');
@@ -326,7 +326,7 @@
       const a = A.analyze(MADE_UP.traceReached);
       t.eq([a.status, a.outcome, a.values.destinationHop], ['ok', 'reached', 3]);
       t.ok(has(a.evidence.destination, '192.0.2.20  5.402 ms'), '목적지 근거 줄');
-      t.eq(A.analyze(MADE_UP.traceCut).status, 'partial');
+      t.eq(A.analyze(MADE_UP.traceCut).status, 'unknown', '연속된 앞부분만으로 마지막 줄인지 확인할 수 없다');
       const c = A.analyze(MADE_UP.traceNoHeader);
       t.eq([c.kind, c.status], ['traceroute', 'partial']);
     });
@@ -590,6 +590,74 @@
       t.eq([o.status, o.outcome, o.values.lastResponder], ['ok', 'intermediate-only', '172.16.89.2'], '실제: 8.8.8.8은 1홉만');
     });
 
+    test('[직접 만든 예시] 0-4 본문·수기 점검·붙여넣기 점검은 같은 지문 대조 순서를 안내한다', t => {
+      const c = D.CARDS['setup-ssh'];
+      const q = c.ask[0];
+      const waiting = c.check({ answers: { [q.key]: q.choices[5] } });
+      const pasted = c.check({ result: A.analyze(MADE_UP.sshHostQuestion) });
+      const stopped = c.check({ result: A.analyze(MADE_UP.sshHostQuestion + ' no\nHost key verification failed.') });
+      t.eq([waiting.state, pasted.state, stopped.state], ['unknown', 'unknown', 'problem']);
+      for (const text of [c.endsSteps[0], waiting.why, pasted.why, stopped.why]) {
+        t.ok(/PowerShell.*키 종류.*CentOS VM 콘솔.*ssh_host_ed25519_key.pub.*ECDSA.*RSA.*SHA256:.*일치할 때만.*yes.*no.*VM 주소와 키 종류/.test(text), text);
+      }
+      const login = A.analyze(MADE_UP.sshFirstLogin);
+      t.ok(/접속했다/.test(c.check({ result: login }).why));
+      t.ok(has(login.notes, '대조했는지는 이 출력으로 알 수 없다'));
+    });
+    test('1-7 실제 LISTEN 표와 재구성한 주소별 표에 맞는 선택지·해설을 표시한다', t => {
+      const sample = L('ss -lnt'), header = sample.split('\n')[0];
+      const choices = D.CARDS.ss.questions.find(q => q.key === 'ss.scope22').choices;
+      for (const [address, choice] of [['0.0.0.0', 0], ['127.0.0.1', 1], ['172.16.89.128', 3]]) {
+        const r = A.analyze(choice === 0 ? sample : header + '\nLISTEN 0 128 ' + address + ':22 0.0.0.0:*');
+        const rule = D.RULES['ss.scope22'](r);
+        t.eq(rule.accept, [choices[choice]]); t.ok(rule.explain.includes(address));
+        t.ok(/1-9/.test(rule.explain) && /1-9/.test(r.message));
+        t.ok(!/다른 PC에서 오는 연결도 받는다/.test(rule.explain));
+      }
+    });
+    test('1-8 실제 명령과 Ncat 출력을 붙여 넣으면 세 질문과 거절 해설을 채점한다', t => {
+      const env = { ipv4: '172.16.89.128' };
+      const q = D.CARDS.nc.questions;
+      for (const [i, target, port] of [[0, env.ipv4, '22'], [1, env.ipv4, '443'], [2, '192.0.2.1', '22']]) {
+        const cmd = 'nc -vz -w 3 ' + target + ' ' + port;
+        const r = A.analyze(withPrompt('jin@localhost:~$', cmd, L(cmd)));
+        const rules = q.map(item => D.RULES[item.key](r, { env }));
+        t.eq(rules.map(rule => rule.show), [q[0].choices[i], port, q[2].choices[i === 2 ? 1 : 0]]);
+        if (i === 1) {
+          t.ok(/443.*TCP 연결에 거절 응답.*ss -lnt.*수신 주소/.test(r.message));
+          t.eq(rules[0].explain, r.message); t.ok(has(rules[1].lines, cmd));
+        }
+      }
+    });
+    const traceHeader = 'traceroute to 192.0.2.1 (192.0.2.1), 30 hops max, 60 byte packets\n';
+    const endH = '1  172.16.89.2  1.0 ms !H  1.0 ms !H  1.0 ms !H';
+    const mixed = '1  172.16.89.2  1.0 ms !H  *  *';
+    const destination = '192.0.2.1  1.0 ms  1.0 ms  1.0 ms';
+    for (const [name, rows, status, complete, end, reached] of [
+      ['목적지 응답 종료', '1  ' + destination, 'ok', true, 'destination', true],
+      ['도달 불가 종료', endH, 'ok', true, 'host-unreachable', false],
+      ['중간 !H 이후 목적지 응답', mixed + '\n2  ' + destination, 'ok', true, 'destination', true],
+      ['중간 별표 이후 목적지 응답', '1  * * *\n2  ' + destination, 'ok', true, 'destination', true],
+      ['2번 홉 복사 누락', '1  * * *\n3  ' + destination, 'partial', false, 'destination', true],
+      ['마지막인지 알 수 없는 !H', mixed, 'unknown', null, null, false],
+      ['마지막 !H 뒤 VM 프롬프트', mixed + '\njin@localhost:~$', 'ok', true, 'host-unreachable', false],
+      ['중간 !H 뒤 다른 홉에서 복사 끝', mixed + '\n2  * * *', 'unknown', null, null, false],
+      ['직접 중단한 뒤 VM 프롬프트', mixed + '\n^C\njin@localhost:~$', 'unknown', null, 'interrupted', false],
+    ]) test('[직접 만든 예시] 1-10 ' + name, t => {
+      const r = A.analyze(traceHeader + rows);
+      t.eq([r.status, r.values.complete, r.values.endReason, r.values.destinationReached], [status, complete, end, reached]);
+      const card = D.CARDS.traceroute;
+      const seen = D.RULES['tr.seen'](r), judge = D.RULES['tr.judge'](r);
+      if (complete) {
+        t.eq(card.fixFor(r), reached ? 'reached' : 'unreachable');
+        t.ok(seen.show.includes(reached ? '목적지 응답' : '!H'));
+        t.ok(judge.show.includes(reached ? '닿는 것을 확인' : '판정하기 어렵다'));
+        if (!reached) t.ok(has(judge.lines, '!H') && /목적지 응답은 확인되지 않았다/.test(seen.explain));
+      } else {
+        t.ok(seen.skip); t.eq(card.fixFor(r), 'uncertain');
+        t.ok(status === 'partial' ? /빠졌다/.test(r.message) : /판정하기 어렵다/.test(r.message));
+      }
+    });
     const passed = results.filter(r => r.ok).length;
     return { results, passed, failed: results.length - passed, total: results.length };
   }

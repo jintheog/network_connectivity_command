@@ -122,7 +122,7 @@
         else segs[segs.length - 1].promptLines.push(raw);
         return;
       }
-      if (raw.trim() === '^C') { removed.push(raw); return; }
+      if (raw.trim() === '^C') { segs[segs.length - 1].interrupted = true; removed.push(raw); return; }
       segs[segs.length - 1].lines.push(raw);
     });
     // 프롬프트 없이 명령만 복사한 첫 줄 처리 (Linux 명령은 소문자만 인정: "PING", "Ping"은 출력이다)
@@ -193,8 +193,8 @@
       const { pos, opts } = positional(args, ['w', 'i', 'p', 's', 'x', 'X', 'e', 'c', 'm', 'd']);
       info.kind = 'nc'; info.target = pos[0] || null; info.port = pos[1] || null; info.wait = opts.w || null;
     } else if (tool === 'traceroute') {
-      const { pos } = positional(args, ['w', 'q', 'm', 'f', 'p', 's', 'i', 'N', 'z', 't', 'g']);
-      info.kind = 'traceroute'; info.target = pos[0] || null;
+      const { pos, opts } = positional(args, ['w', 'q', 'm', 'f', 'p', 's', 'i', 'N', 'z', 't', 'g']);
+      info.kind = 'traceroute'; info.target = pos[0] || null; info.probes = Number(opts.q) || 3;
     } else if (low === 'test-netconnection' || low === 'tnc') {
       const { pos, opts } = positional(args, ['ComputerName', 'computername', 'Port', 'port', 'CommonTCPPort', 'commontcpport', 'InformationLevel']);
       info.kind = 'tnc';
@@ -710,7 +710,8 @@
       void peer;
     });
     listeners.forEach(x => ev(r, 'port:' + x.port, x.line));
-    const ports = listeners.filter(x => x.state === 'LISTEN').map(x => x.port).filter((p, i, a) => a.indexOf(p) === i).sort((a, b) => +a - +b);
+    const listening = listeners.filter(x => x.state === 'LISTEN' && x.netid.startsWith('tcp'));
+    const ports = listening.map(x => x.port).filter((p, i, a) => a.indexOf(p) === i).sort((a, b) => +a - +b);
     r.values = { listeners, ports, hasHeader: !!header };
     const last = rows[rows.length - 1];
     const cutLast = last && !SS_ROW.test(last) && last !== header;
@@ -721,8 +722,8 @@
       r.status = 'partial';
       r.message = '마지막 줄이 LISTEN 줄 형식이 아니다. 뒷부분이 잘렸을 수 있으므로 목록에 없는 포트를 "수신하지 않는다"고 단정하지 않는다.';
     } else {
-      r.outcome = listeners.length ? 'listening' : 'none';
-      r.message = listeners.length ? 'TCP 연결을 기다리는(LISTEN) 포트: ' + ports.join(', ') : '제목 줄만 있고 LISTEN 줄이 없다. TCP 연결을 기다리는 포트가 없다.';
+      r.outcome = listening.length ? 'listening' : 'none';
+      r.message = listening.length ? 'VM에서 TCP 연결을 기다리는 수신 주소와 포트는 ' + listening.map(l => l.local).join(', ') + '이다. Windows PC에서 실제로 연결되는지는 1-9에서 검사한다.' : '이 출력에는 TCP 연결을 기다리는 LISTEN 줄이 없다.';
     }
     return r;
   }
@@ -731,7 +732,7 @@
   function ssPort(res, port, opts) {
     opts = opts || {};
     if (!res || res.kind !== 'ss') return { state: 'unknown', reason: 'ss -lnt 출력이 아니다.', lines: [] };
-    const hits = res.values.listeners.filter(x => x.state === 'LISTEN' && x.port === String(port) && (!opts.address || x.address === opts.address));
+    const hits = res.values.listeners.filter(x => x.state === 'LISTEN' && x.netid.startsWith('tcp') && x.port === String(port) && (!opts.address || x.address === opts.address));
     if (hits.length) {
       const scopes = hits.map(h => h.scope);
       return {
@@ -778,7 +779,7 @@
     const where = (v.target || '대상') + (v.port ? ' ' + v.port + '번 포트' : '');
     const MSG = {
       connected: where + '로 TCP 연결에 성공했다. 그 포트에서 연결을 받는 프로그램이 있다는 뜻이다. 로그인이나 웹 페이지가 정상인지는 아직 모른다.',
-      refused: where + '에서 "연결 거부" 응답이 돌아왔다(Connection refused). 대상 장비까지는 닿았지만 그 포트에서 기다리는 프로그램이 없다.',
+      refused: where + '로 시도한 TCP 연결에 거절 응답을 받았다(Connection refused). 서버에서 ss -lnt를 실행해 해당 포트와 수신 주소를 확인한다.',
       timeout: '정해진 시간 안에 ' + where + '에서 아무 응답도 받지 못했다(TIMEOUT). 대상이 꺼졌거나, 중간에서 막혔거나, 주소가 틀렸을 수 있다.',
       'no-route': where + '로 가는 길을 찾지 못했다(No route to host).',
       'network-unreachable': '이 대상 네트워크로 보낼 경로가 없다(Network is unreachable).',
@@ -797,9 +798,9 @@
   }
 
   // ---------- traceroute ----------
-  function parseTraceroute(lines, cmd) {
+  function parseTraceroute(lines, cmd, extra) {
     const r = newRes();
-    const v = { target: (cmd && cmd.target) || null, targetIp: null, maxHops: null, hops: [], respondedHops: [], destinationReached: null, lastResponder: null, verdict: null };
+    const v = { target: (cmd && cmd.target) || null, targetIp: null, maxHops: null, hops: [], respondedHops: [], destinationReached: null, lastResponder: null, verdict: null, endReason: null, complete: null };
     nonEmpty(lines).forEach(l => {
       const t = l.trim();
       let m;
@@ -807,12 +808,17 @@
       if ((m = /^(\d+)\s+(.*)$/.exec(t))) {
         const hop = { n: +m[1], responders: [], rtts: [], stars: 0, notes: [], line: l };
         const tok = m[2].split(/\s+/);
+        let responder = null;
         for (let i = 0; i < tok.length; i++) {
           const x = tok[i];
           if (x === '*') hop.stars++;
-          else if (/^\(([^)]+)\)$/.test(x) && isIp(x.slice(1, -1))) { const ip = x.slice(1, -1); if (hop.responders.indexOf(ip) < 0) hop.responders.push(ip); }
-          else if (isIp(x)) { if (hop.responders.indexOf(x) < 0) hop.responders.push(x); }
-          else if (/^[\d.]+$/.test(x) && tok[i + 1] === 'ms') { hop.rtts.push(+x); i++; }
+          else if (isIp(x) || (x.startsWith('(') && x.endsWith(')') && isIp(x.slice(1, -1)))) {
+            responder = x.startsWith('(') ? x.slice(1, -1) : x;
+            if (!hop.responders.includes(responder)) hop.responders.push(responder);
+          } else if (/^[\d.]+$/.test(x) && tok[i + 1] === 'ms') {
+            hop.rtts.push(+x); i++;
+            if (responder === (v.targetIp || v.target) && !/^!/.test(tok[i + 1] || '')) hop.destinationReply = true;
+          }
           else if (/^![A-Z0-9<>]*$/.test(x)) hop.notes.push(x);
         }
         v.hops.push(hop); return;
@@ -823,17 +829,41 @@
     v.hops.forEach(h => { if (h.responders.length) { v.respondedHops.push({ n: h.n, ips: h.responders, line: h.line }); ev(r, 'hop:' + h.n, h.line); } });
     const lastResp = v.respondedHops[v.respondedHops.length - 1];
     v.lastResponder = lastResp ? lastResp.ips[lastResp.ips.length - 1] : null;
-    const destHop = v.targetIp ? v.hops.find(h => h.responders.indexOf(v.targetIp) >= 0) : null;
+    const destHop = v.hops.find(h => h.destinationReply);
     v.destinationReached = v.targetIp ? !!destHop : null;
     if (destHop) { v.destinationHop = destHop.n; ev(r, 'destination', destHop.line); }
     r.values = v;
-    if (!v.hops.length) { r.status = 'partial'; r.message = '번호로 시작하는 홉 줄이 없다.'; return r; }
+    if (!v.hops.length) { v.complete = false; r.status = 'partial'; r.message = '번호로 시작하는 홉 줄이 없다.'; return r; }
     const nums = v.hops.map(h => h.n);
     const gap = nums[0] !== 1 || nums.some((n, i) => i && n !== nums[i - 1] + 1);
-    const lastN = nums[nums.length - 1];
-    if (gap) { r.status = 'partial'; r.message = '홉 번호가 1부터 차례로 이어지지 않는다. 일부 줄이 빠졌다.'; }
-    else if (!v.targetIp) { r.status = 'partial'; r.message = '"traceroute to" 줄이 없어 목적지 주소를 알 수 없다. 목적지에 닿았는지 판정할 수 없다.'; }
-    else if (!destHop && v.maxHops && lastN < v.maxHops) { r.status = 'partial'; r.message = lastN + '번 홉에서 출력이 끝났다. 최대 ' + v.maxHops + '홉까지 나오기 전에 복사가 끊겼거나 Ctrl + C로 멈췄다.'; }
+    const last = v.hops[v.hops.length - 1];
+    const probes = (cmd && cmd.probes) || 3;
+    const fullRow = h => h.rtts.length + h.stars === probes;
+    const interrupted = extra.interrupted || lines.some(l => /\^C\s*$/.test(l));
+    const prompt = extra.promptsAfter.some(l => LINUX_PROMPT.test(l));
+    const terminalH = last.notes.includes('!H') && fullRow(last) &&
+      (last.notes.filter(n => n === '!H').length === probes || prompt);
+    if (interrupted) v.endReason = 'interrupted';
+    else if (last.destinationReply) v.endReason = 'destination';
+    else if (terminalH) v.endReason = 'host-unreachable';
+    else if (last.n === v.maxHops && fullRow(last)) v.endReason = 'hop-limit';
+    else if (prompt) v.endReason = 'prompt';
+
+    if (gap || !v.maxHops) {
+      v.complete = false; r.status = 'partial';
+      r.message = gap ? '홉 번호가 1부터 차례로 이어지지 않는다. 일부 줄이 빠졌다.' : 'traceroute to 제목 줄이 빠졌다.';
+    } else if (!v.endReason || interrupted || v.endReason === 'prompt' || !v.hops.every(fullRow)) {
+      r.status = 'unknown';
+      r.message = interrupted ? 'Ctrl + C로 추적을 중단했다.' : v.endReason ? '추적 명령이 끝난 근거가 있다.' : '이 출력만으로 명령이 끝났는지 알 수 없다.';
+      r.message += ' 마지막 홉까지 복사했는지는 판정하기 어렵다. VM에서 프롬프트가 돌아왔는지 보고 마지막 홉 줄까지 대조한다.';
+    } else v.complete = true;
+
+    if (v.endReason === 'host-unreachable' && !destHop) {
+      v.verdict = r.outcome = 'host-unreachable';
+      ev(r, 'unreachable', last.line);
+      if (v.complete) r.message = last.n + '번 홉의 도달 불가(!H) 알림으로 추적이 끝났다. 목적지 응답은 확인되지 않았다.';
+      return r;
+    }
     if (destHop) {
       v.verdict = 'reached';
       if (r.status === 'ok') r.message = destHop.n + '번 홉에서 목적지 ' + v.targetIp + '가 응답했다. 목적지 응답을 확인했다.';
@@ -1032,6 +1062,8 @@
 
   // ---------- ssh 접속 ----------
   // extra.promptsAfter: 이 명령 뒤에 나타난 프롬프트 줄들. 리눅스 프롬프트가 있으면 접속에 성공한 것이다.
+  const sshHostKeyGuide = 'Windows PowerShell에서 지문 앞의 키 종류를 읽는다. ED25519이면 VMware의 CentOS VM 콘솔에서 ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub를 실행한다. ECDSA나 RSA이면 파일 이름의 ed25519를 각각 ecdsa나 rsa로 바꾼다. 두 창에서 같은 종류의 키에 표시된 SHA256: 지문이 끝까지 일치할 때만 PowerShell에 yes를 입력한다. 다르거나 대조할 수 없으면 no를 입력해 접속을 멈추고, 0-2에서 확인한 VM 주소와 키 종류를 다시 확인한다.';
+
   function parseSsh(lines, cmd, extra) {
     const r = newRes();
     const v = {
@@ -1065,14 +1097,14 @@
       r.outcome = 'connected';
       r.message = (v.user && v.host ? v.host + '에 ' + v.user + ' 계정으로 ' : '') + '접속했다. 지금부터 이 창에서 입력하는 명령은 VM 안에서 실행된다.';
       if (v.denied) r.notes.push('비밀번호를 ' + v.denied + '번 틀렸지만(Permission denied, please try again.) 다시 입력해 접속했다.');
-      if (v.keyAdded) r.notes.push('Warning: Permanently added ...는 처음 접속할 때 yes라고 답해 이 VM을 접속 목록에 등록했다는 정상 메시지다.');
+      if (v.keyAdded) r.notes.push('Permanently added는 PowerShell에서 호스트 키를 저장했다는 기록이다. VM 콘솔의 지문과 대조했는지는 이 출력으로 알 수 없다.');
       if (!v.linuxPrompt) r.notes.push('Last login 줄은 보이지만 리눅스 프롬프트 줄은 붙여 넣지 않았다. 프롬프트가 $로 끝나는 줄로 바뀌었는지 화면에서 확인한다.');
     } else if (/timed out/i.test(err)) {
       r.status = 'fail'; r.outcome = 'timeout';
       r.message = '정해진 시간 안에 ' + (v.host || 'VM') + '에서 아무 응답도 받지 못했다(Connection timed out). IP 주소를 잘못 입력했거나 VM이 꺼져 있을 수 있다.';
     } else if (/refused/i.test(err)) {
       r.status = 'fail'; r.outcome = 'refused';
-      r.message = (v.host || 'VM') + '까지는 닿았지만 SSH 접속을 받는 프로그램(sshd)이 실행되고 있지 않다는 거절 응답이 돌아왔다(Connection refused).';
+      r.message = (v.host || 'VM') + '로 시도한 SSH 연결에 거절 응답을 받았다(Connection refused). VM에서 ss -lnt로 SSH 포트와 수신 주소를 확인한다.';
     } else if (err) {
       r.status = 'fail'; r.outcome = 'connect-error';
       r.message = (v.host || 'VM') + '에 연결하지 못했다(' + err + '). 0-2에서 확인한 주소와 VM 상태를 다시 확인한다.';
@@ -1084,10 +1116,10 @@
       r.message = '계정 이름이나 비밀번호가 틀렸다(Permission denied).' + (v.user === 'root' ? ' root 계정은 기본 설정상 비밀번호로 SSH 접속할 수 없으므로 일반 계정으로 접속한다.' : '');
     } else if (v.hostKeyFailed) {
       r.status = 'fail'; r.outcome = 'hostkey-refused';
-      r.message = '접속할 컴퓨터가 맞는지 묻는 질문에 yes라고 답하지 않아 접속을 멈췄다(Host key verification failed). 다시 실행하고 yes를 입력한다.';
+      r.message = '호스트 키 확인 단계에서 접속이 중단됐다. 0-2의 VM 주소와 접속 대상을 먼저 확인한다. 다시 접속할 때 지문 질문이 나오면 다음 순서로 확인한다. ' + sshHostKeyGuide;
     } else if (v.hostKeyQuestion && !v.keyAdded && !v.passwordPrompts) {
       r.status = 'partial'; r.outcome = 'host-question';
-      r.message = '처음 접속하는 컴퓨터라서 접속할 컴퓨터가 맞는지 묻고 있다. 내 VM에 접속하는 것이 맞으므로 yes를 입력하고 Enter를 누른 뒤 계속 진행한다.';
+      r.message = sshHostKeyGuide;
     } else if (v.passwordPrompts) {
       r.status = 'partial'; r.outcome = 'password';
       r.message = '비밀번호를 묻는 줄까지만 있다. 비밀번호를 입력한 뒤 나온 줄(리눅스 프롬프트 또는 오류)까지 복사한다.';
@@ -1218,7 +1250,7 @@
     // ip addr show dev는 명령 정보가 필요하다
     // ssh는 명령 뒤에 나타난 프롬프트 줄(접속 성공 표시)도 함께 본다
     const promptsAfter = seg.promptLines.filter(l => !(matchPrompt(l) || {}).command).concat(...used.slice(used.indexOf(seg) + 1).map(s => s.promptLines));
-    const r = PARSERS[kind](seg.lines, cmd && (cmd.kind === kind || compatible(cmd.kind, kind)) ? cmd : null, { promptsAfter });
+    const r = PARSERS[kind](seg.lines, cmd && (cmd.kind === kind || compatible(cmd.kind, kind)) ? cmd : null, { promptsAfter, interrupted: seg.interrupted });
     Object.assign(base, {
       status: r.status, outcome: r.outcome, values: r.values, message: r.message,
       notes: base.notes.concat(r.notes), unparsed: r.unparsed,
@@ -1260,5 +1292,5 @@
     return blocks.map(b => ({ shell: b.shell, command: b.command, output: b.lines.join('\n').replace(/\s+$/, '') }));
   }
 
-  return { analyze, ssPort, classifyOs, parseSamples, parseCommand, detect: lines => detect(splitLines(lines)), STATUS, KINDS, PACKAGES };
+  return { analyze, ssPort, sshHostKeyGuide, classifyOs, parseSamples, parseCommand, detect: lines => detect(splitLines(lines)), STATUS, KINDS, PACKAGES };
 });

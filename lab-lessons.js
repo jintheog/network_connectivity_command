@@ -84,7 +84,7 @@
       },
       pasteLabel: '내 Linux 출력',
       expect: 'ip-br-addr',
-      example: { output: EX_BR, note: '아래 값(ens160, 192.168.10.130)은 예시다. 내 VM의 값과 다르다.' },
+      example: { output: EX_BR, note: '아래 값(ens160, 192.168.10.130)은 예시다. 예시와 같은 값이 나와도 된다. 확인 질문에는 지금 내 VM의 출력에서 읽은 장치 이름과 주소를 적는다.' },
       reading: [
         '한 줄이 네트워크 장치 하나다. 이 장치를 인터페이스라고 한다. 인터페이스는 컴퓨터가 네트워크에 연결되는 통로다.',
         '첫 칸은 장치 이름, 둘째 칸은 상태, 그 뒤는 그 장치에 붙은 주소다. <code>UP</code>은 장치가 켜져 있다는 뜻이다.',
@@ -129,7 +129,7 @@
       ends: '결과를 보여주고 바로 끝난다. 프롬프트가 다시 나타나면 끝난 것이다.',
       copy: {
         from: '<code>2: 장치이름: &lt;...&gt;</code>처럼 번호로 시작하는 첫 줄.',
-        to: '마지막 <code>valid_lft ...</code> 줄.',
+        to: '마지막 <code>valid_lft ...</code> 줄. 이 줄이 없으면 장치 번호로 시작하는 첫 줄부터 프롬프트 바로 위의 마지막 출력 줄까지 복사한다. inet 줄이 없으면 이 장치에 표시된 IPv4 주소도 없다.',
         extra: '명령 줄과 프롬프트 줄이 함께 복사되어도 괜찮다. 명령 줄까지 복사하면 어느 장치의 출력인지 앱이 더 확실히 알 수 있다.',
         fail: '<code>Device "..." does not exist.</code>가 나오면 그 한 줄을 복사한다. 장치 이름의 철자를 1-1의 출력과 비교한다.',
       },
@@ -178,7 +178,7 @@
     question: '이 VM에 설치된 리눅스의 이름과 버전은 무엇인가?',
     why: [
       '리눅스는 종류(배포판)마다 프로그램을 설치하는 명령과 설정 방식이 다르다. 배포판은 리눅스에 여러 프로그램을 묶어 하나의 제품으로 내놓은 것이다. RHEL 계열은 dnf로, Ubuntu 계열은 apt로 프로그램을 설치한다.',
-      '이 교재는 RHEL 계열 기준이라 무엇이 설치되어 있는지 먼저 확인한다. 지원이 끝난 버전이면 0-3의 도구 설치가 실패한다.',
+      '이 교재는 RHEL 계열 기준이라 무엇이 설치되어 있는지 먼저 확인한다. 지원이 끝난 버전은 패키지 저장소가 옮겨지거나 닫혀 0-3의 도구 설치가 실패할 수 있다.',
     ],
     terms: {
       parts: [
@@ -244,7 +244,7 @@
     no: '0-2 (1)',
     title: 'VM이 IP 주소를 받았는가? — ip -br addr',
     question: 'VM이 IP 주소를 받았는가?',
-    why: 'IP 주소가 없으면 VM은 어떤 장비와도 통신할 수 없다. 여기서 확인한 IP 주소로 0-4에서 Windows PC가 VM에 접속하고, 1단계 명령에도 이 값이 자동으로 채워진다. 주소가 없으면 0-2의 나머지 점검과 0-3 설치, 0-4 접속이 모두 막힌다.',
+    why: '여기서 찾는 값은 VMware에 연결된 장치의 IPv4 주소다. 0-4에서는 Windows PC에서 이 주소로 VM에 접속하고, 1단계 명령에도 이 값이 자동으로 채워진다.',
     terms: {
       question: [
         ['IP 주소', '네트워크에 연결된 장치마다 붙는 주소다. 시작하기 페이지의 \'네트워크 기초 지도\' 참고.'],
@@ -273,7 +273,7 @@
       title: '출력 예시',
       shown: 'lo               UNKNOWN        127.0.0.1/8 ::1/128\nens160           UP             172.16.89.128/24 fe80::20c:29ff:fe8f:fd2d/64',
       output: '[jin@localhost ~]$ ip -br addr\nlo               UNKNOWN        127.0.0.1/8 ::1/128\nens160           UP             172.16.89.128/24 fe80::20c:29ff:fe8f:fd2d/64',
-      note: '아래 값(ens160, 172.16.89.128)은 예시다. 내 VM의 값과 다르다.',
+      note: '아래 값(ens160, 172.16.89.128)은 예시다. 예시와 같은 값이 나와도 된다. 확인 질문에는 지금 내 VM의 출력에서 읽은 장치 이름과 주소를 적는다.',
     },
     readingLead: '한 줄이 네트워크 장치 하나다. 이 장치를 인터페이스라고 한다. 인터페이스는 컴퓨터가 네트워크에 연결되는 통로다. 첫 칸은 장치 이름, 둘째 칸은 상태, 그 뒤는 그 장치에 붙은 주소다.',
     reading: [
@@ -284,7 +284,7 @@
       'fe80::로 시작하는 값은 IPv6 주소다. 지금은 IPv4 주소만 확인한다.',
     ],
     fixes: [
-      ['nonet', 'lo 말고 다른 줄이 없거나, 장치가 DOWN이거나, IPv4 주소가 없다: VM이 네트워크에 연결되지 않았다. VMware 메뉴 VM → Settings → Network Adapter에서 Connected와 Connect at power on이 체크되어 있는지 확인한다. 그다음 VM에서 sudo nmcli device connect ens160을 실행한다. ens160은 내 장치 이름으로 바꾼다.'],
+      ['nonet', 'lo 외에 장치가 있는지, 상태가 UP인지, 같은 줄에 IPv4 주소가 있는지 차례로 본다. 주소가 없으면 VMware의 VM → Settings → Network Adapter에서 Connected와 Connect at power on을 확인한 뒤 VM 터미널에서 ip -br addr를 다시 실행한다. 여전히 lo만 보이면 확인 질문의 ‘lo 말고 다른 줄이 없거나…’에 표시한다. 다른 장치가 보이면 sudo nmcli device connect 장치이름에서 장치이름을 그 줄의 실제 이름으로 바꿔 실행하고 ip -br addr로 주소를 다시 읽는다.'],
     ],
     askLead: '확인 질문: lo가 아닌 장치의 이름과 IPv4 주소(슬래시 앞부분)는 무엇인가? 이 주소는 0-4와 1단계에서 계속 쓰므로 적어 둔다.',
     ask: [
@@ -326,7 +326,7 @@
     question: '인터넷에 닿는가?',
     why: [
       '0-3에서 실습 도구를 인터넷에서 내려받으므로 VM이 인터넷에 닿아야 한다. 닿지 않으면 0-3의 설치가 실패한다.',
-      '이름(google.com) 대신 IP 주소(8.8.8.8)로 먼저 확인하는 것은 이름 조회 문제와 연결 문제를 나눠 보기 위해서다. IP로 보내면 이름 조회를 거치지 않으므로, 여기서 실패하면 이름 조회가 아니라 연결 자체의 문제다.',
+      '이름(google.com) 대신 IP 주소(8.8.8.8)로 먼저 확인하는 것은 이름 조회 문제와 연결 문제를 나눠 보기 위해서다. IP로 보내면 이름 조회를 거치지 않으므로, 답을 받지 못해도 다른 인터넷 서비스에 닿는지는 이 결과만으로 알 수 없다.',
     ],
     terms: {
       parts: [
@@ -350,7 +350,7 @@
       ['8.8.8.8', '구글이 운영하는 공개 DNS 서버의 IP 주소다. 늘 켜져 있고 ping에 응답하는 잘 알려진 주소라서 인터넷 연결을 확인할 때 자주 쓴다.'],
     ],
     values: () => '바꿀 값이 없다. 그대로 입력한다.',
-    ends: '1초에 한 번씩 네 번 보낸 뒤 통계 줄을 출력하고 끝난다. 3~4초쯤 걸린다.',
+    ends: '1초에 한 번씩 네 번 보낸 뒤 통계 줄을 출력하고 끝난다. 네 번째 요청 뒤에도 답을 기다릴 수 있다. 통계나 오류 메시지가 나오고 프롬프트가 돌아올 때까지 기다린다.',
     example: {
       title: '출력 예시',
       shown: 'PING 8.8.8.8 (8.8.8.8) 56(84) bytes of data.\n64 bytes from 8.8.8.8: icmp_seq=1 ttl=128 time=51.1 ms\n64 bytes from 8.8.8.8: icmp_seq=2 ttl=128 time=1215 ms\n64 bytes from 8.8.8.8: icmp_seq=3 ttl=128 time=391 ms\n64 bytes from 8.8.8.8: icmp_seq=4 ttl=128 time=160 ms\n\n--- 8.8.8.8 ping statistics ---\n4 packets transmitted, 4 received, 0% packet loss, time 3053ms',
@@ -362,8 +362,8 @@
       'time 값이 줄마다 크게 달라도 응답이 왔다면 연결은 된 것이다. 시간은 Windows PC의 인터넷 상태에 따라 달라진다.',
     ],
     fixes: [
-      ['loss', '100% packet loss 또는 Network is unreachable: VM에서 인터넷으로 나가지 못한다. 먼저 Windows에서 인터넷이 되는지, (1)에서 IPv4 주소가 있었는지 확인한다.'],
-      ['some', '일부만 응답했다(예: 4 packets transmitted, 3 received): 연결은 되지만 불안정하다. 실습은 계속할 수 있다.'],
+      ['loss', '100% packet loss는 보낸 요청에 대한 답을 하나도 받지 못했다는 뜻이다. Network is unreachable은 목적지로 보낼 경로가 없다는 오류다. 확인 질문에서 내 출력에 해당하는 항목을 고른다.'],
+      ['some', '4 packets transmitted, 3 received라면 네 번 보내 세 번 답을 받았다. 같은 현상이 반복되는지 보려면 같은 명령을 다시 실행한다.'],
     ],
     ask: [
       { key: 'setup.ping.count', type: 'choice', label: '확인 질문: 네 번 중 몇 번 응답을 받았는가?', choices: PING_COUNTS, rule: 'setup.ping.count' },
@@ -416,12 +416,12 @@
       note: '아래 값(142.250.23.138)은 예시다. 조회되는 IP는 위치와 시간에 따라 달라질 수 있다.',
     },
     reading: [
-      '첫 줄 괄호 안의 142.250.23.138이 이름 조회로 얻은 IP다. 이 줄이 나왔다면 이름 조회는 성공한 것이다. 조회되는 IP는 위치와 시간에 따라 달라질 수 있다.',
+      '첫 줄 괄호 안의 142.250.23.138이 이름 조회로 얻은 IP다. 이 줄이 나왔다면 이름 조회는 성공한 것이다. 조회되는 IP는 위치와 시간에 따라 달라질 수 있다. 통계가 0 received여도 첫 줄에 목적지 주소가 있으면 그 주소를 확인 질문에 적는다.',
       '응답 줄의 zj-in-f138.1e100.net은 그 IP에 붙은 이름이다. 1e100.net은 구글이 자기 서버에 쓰는 도메인이다.',
     ],
     // 원고의 '(2)와 (3)을 함께 읽기'. 페이지 끝에서 (2)·(3)의 판정으로 맞는 줄을 고른다.
     fixes: [
-      ['both-ok', '둘 다 성공했다: 인터넷 연결과 이름 조회가 모두 된다. 다음 점검으로 넘어간다.'],
+      ['both-ok', '(2)에서 8.8.8.8의 응답을 받았고 (3)의 첫 줄에 google.com의 주소가 나왔다면, 숫자 주소로 보낸 ping과 이름 조회를 각각 확인한 것이다.'],
       ['dns', '(2)는 성공했는데 (3)에서 Name or service not known 또는 Temporary failure in name resolution이 나왔다: 인터넷에는 닿지만 이름을 IP로 바꾸지 못한다. 문제는 DNS 쪽이다.'],
       ['both-fail', '둘 다 실패했다: 이름 조회를 보기 전에 인터넷 연결부터 확인한다.'],
     ],
@@ -468,21 +468,21 @@
         ['관리자 권한과 root', 'root는 리눅스의 관리자 계정 이름으로, 시스템의 모든 것을 바꿀 수 있다. 일반 계정은 sudo를 붙여 그 명령 하나만 관리자 권한으로 실행한다. 0-1의 루트 디렉터리(맨 앞의 /)와는 다른 것이다.'],
       ],
       ends: [
-        ['Complete!와 Nothing to do.', 'Complete!는 새로 설치한 패키지가 있고 설치가 끝났다는 뜻이다. Nothing to do.는 설치할 것이 하나도 없다, 곧 세 패키지가 모두 이미 설치되어 있다는 뜻이다. 둘 다 정상으로 끝난 것이다.'],
+        ['Complete!와 Nothing to do.', 'Complete!는 명령이 정상적으로 끝났다는 뜻이다. 새로 설치한 패키지는 Installed: 아래에서, 이미 설치되어 있던 패키지는 is already installed. 줄에서 이름을 읽는다. Nothing to do.는 이번에 설치할 것이 없다는 뜻이다.'],
       ],
       reading: [
         ['패키지 저장소(repository)', '설치할 수 있는 패키지를 모아 두고 내려받게 해 주는 인터넷의 서버다. 줄 맨 앞의 CentOS Stream 10 - BaseOS가 저장소 이름이고, 표의 Repository 칸은 그 패키지를 받아 올 저장소다.'],
         ['패키지 이름 뒤의 값', '9.18.33-31.el10.x86_64 같은 부분은 버전과 대상 시스템이다. el10은 RHEL 10 계열용, x86_64는 64비트 PC용이라는 뜻이다.'],
       ],
       fixes: [
-        ['sudoers', 'sudo를 쓸 수 있는 계정을 적어 둔 설정 파일이다. 여기에 없는 계정은 sudo를 쓸 수 없다.'],
+        ['sudoers', '어느 계정이나 그룹이 어떤 명령을 관리자 권한으로 실행할 수 있는지 정하는 설정이다.'],
       ],
     },
     place: 'vm-console',
     command: () => 'sudo dnf install -y bind-utils traceroute nmap-ncat',
     lead: 'VMware 화면 안의 VM 터미널에서 아래 명령을 입력하고 Enter를 누른다.',
     parts: [
-      ['sudo', '뒤에 오는 명령을 관리자 권한으로 실행한다. 프로그램 설치처럼 시스템을 바꾸는 작업에는 관리자 권한이 필요하다. 실행하면 [sudo] password for jin: 처럼 비밀번호를 묻는다. 로그인할 때 쓴 내 계정 비밀번호를 입력한다. 입력하는 동안 화면에 아무것도 표시되지 않는데, 정상이다. 다 입력하고 Enter를 누른다.'],
+      ['sudo', '뒤에 오는 명령을 관리자 권한으로 실행한다. 프로그램 설치처럼 시스템을 바꾸는 작업에는 관리자 권한이 필요하다. 조금 전에 같은 터미널에서 sudo를 썼다면 비밀번호를 다시 묻지 않을 수 있다. [sudo] password for jin: 같은 줄이 나올 때만 내 VM 계정 비밀번호를 입력한다. 입력하는 동안 화면에 아무것도 표시되지 않는데, 정상이다. 다 입력하고 Enter를 누른다.'],
       ['dnf', 'CentOS Stream과 Rocky Linux에서 프로그램을 설치·삭제·업데이트하는 도구다. 설치 단위는 패키지라고 부른다. 패키지는 프로그램과 그 설정 파일을 하나로 묶은 것이다.'],
       ['install', '설치하라는 뜻이다.'],
       ['-y', '설치 도중 \'진행할까요?\'라고 묻는 질문에 자동으로 yes라고 답한다.'],
@@ -502,7 +502,7 @@
       ['Package bind-utils-32:9.18.33-31.el10.x86_64 is already installed.', '이미 설치되어 있어서 건너뛴다.'],
       ['Installing: 아래의 traceroute', '새로 설치할 패키지다.'],
       ['Importing GPG key ... Key imported successfully', '패키지가 공식 배포처에서 온 것이 맞는지 확인하는 서명 키를 처음 등록하는 과정이다. 처음 설치할 때 한 번 나오는 정상 메시지다.'],
-      ['Complete!', '설치가 끝났다.'],
+      ['Complete!', '명령이 정상적으로 끝났다. 이번에 설치된 이름은 위의 Installed: 아래에 있다.'],
     ],
     fixes: [
       ['nothing', 'Nothing to do.: 세 패키지가 모두 이미 설치되어 있다. 그대로 진행한다.'],
@@ -544,7 +544,7 @@
     title: '내 Windows PC에서 VM에 접속할 수 있는가? — ssh',
     question: 'Windows PC에서 VM에 원격으로 접속해 명령을 실행할 수 있는가?',
     why: ['왜 필요한가: VMware 화면 안의 터미널은 Windows와 복사·붙여넣기가 되지 않을 수 있다. Windows의 PowerShell에서 SSH로 VM에 접속하면 명령은 VM에서 실행되고 출력은 PowerShell 창에 나타난다. 그래서 평소처럼 복사할 수 있다. 1단계부터는 이 방법으로 실습한다.',
-      '접속이 안 되면 1단계의 출력을 Windows로 복사해 앱에 붙여 넣을 수 없고, Windows에서 VM으로 연결을 검사하는 1-9 Test-NetConnection도 진행하기 어렵다.'],
+      'SSH 접속이 안 되면 이 창에서 VM의 출력을 복사할 수 없다. 그래도 Windows PowerShell에서 1-9의 Test-NetConnection을 실행할 수 있다. 이 명령은 로그인하기 전에 Windows에서 VM의 22번 포트까지 연결되는지 검사한다.'],
     terms: {
       question: [
         ['원격 접속', '내 컴퓨터에 앉은 채로 네트워크를 거쳐 다른 컴퓨터에 들어가 명령을 실행하는 것이다. 이 실습에서는 Windows PC에서 VM으로 원격 접속한다.'],
@@ -572,10 +572,10 @@
     editSsh: true,
     endsTitle: '진행 순서',
     endsSteps: [
-      '처음 접속하면 The authenticity of host ... can\'t be established. 라는 문장과 함께 Are you sure you want to continue connecting (yes/no/[fingerprint])? 라고 묻는다. 처음 접속하는 컴퓨터라서 접속할 컴퓨터가 맞는지 확인하는 질문이다. 내 VM에 접속하는 것이 맞으므로 yes를 입력하고 Enter를 누른다. 한 번 답하면 다음부터는 묻지 않는다.',
+      '처음 접속할 때 Are you sure you want to continue connecting (yes/no/[fingerprint])?가 나오면 호스트 키를 확인한다. ' + analyzer().sshHostKeyGuide,
       'jin@172.16.89.128\'s password: 가 나오면 VM 계정 비밀번호를 입력한다. 이번에도 화면에는 아무것도 표시되지 않는다.',
       '프롬프트가 PS C:\\...> 에서 jin@localhost:~$ 같은 리눅스 프롬프트로 바뀌면 접속에 성공한 것이다. 창은 PowerShell이지만 지금부터 입력하는 명령은 VM 안에서 실행된다.',
-      '접속을 끝낼 때는 exit를 입력한다. 프롬프트가 다시 PS C:\\...> 로 돌아온다.',
+      '접속을 끝낼 때는 exit를 입력한다. 프롬프트가 다시 PS C:\\...> 로 돌아온다. 지금 1단계를 이어 가려면 VM 프롬프트가 보이는 창을 그대로 둔다. 이미 나왔다면 Windows 프롬프트에서 방금 쓴 ssh 명령으로 다시 접속한다.',
     ],
     example: {
       output: 'PS C:\\Users\\user> ssh jin@172.16.89.128\nThe authenticity of host \'172.16.89.128 (172.16.89.128)\' can\'t be established.\nED25519 key fingerprint is SHA256:(예시 지문).\nAre you sure you want to continue connecting (yes/no/[fingerprint])? yes\nWarning: Permanently added \'172.16.89.128\' (ED25519) to the list of known hosts.\njin@172.16.89.128\'s password:\nLast login: Wed Nov 25 17:52:07 2026 from 172.16.89.1\njin@localhost:~$',
@@ -584,7 +584,7 @@
     reading: [],
     fixes: [
       ['timeout', 'Connection timed out: 정해진 시간 안에 VM에서 아무 응답도 받지 못했다. IP 주소를 잘못 입력했거나 VM이 꺼져 있을 수 있다. 0-2에서 확인한 주소와 VM 상태를 다시 확인한다.'],
-      ['refused', 'Connection refused: VM까지는 닿았지만, VM에서 SSH 접속을 받는 프로그램(sshd)이 실행되고 있지 않다는 거절 응답이 돌아왔다. VM 터미널에서 sudo systemctl enable --now sshd를 실행해 sshd를 켜고 다시 접속한다.'],
+      ['refused', 'Connection refused는 지정한 주소와 포트로 연결을 시도해 거절 응답을 받았다는 뜻이다. 먼저 VM 주소를 확인한다. VMware 화면 안의 VM 터미널에서 systemctl status sshd를 실행해 SSH 서비스를 확인하고, 꺼져 있으면 sudo systemctl enable --now sshd로 켠 뒤 다시 접속한다.'],
       ['denied', 'Permission denied, please try again.: 계정 이름이나 비밀번호가 틀렸다. root 계정은 기본 설정상 비밀번호로 SSH 접속할 수 없으므로 일반 계정으로 접속한다.'],
       ['nossh', '\'ssh\' 용어가 ... 인식되지 않습니다: Windows에 SSH 프로그램이 없다. Windows 설정의 \'선택적 기능\'에서 OpenSSH 클라이언트를 추가한다.'],
     ],
@@ -601,13 +601,14 @@
         if (res.status === 'ok') return { state: 'ready', why: res.message };
         if (res.status === 'notfound' && res.kind === 'ssh') return { state: 'problem', fix: 'nossh', why: res.message };
         if (res.status === 'fail') return { state: 'problem', fix: SSH_OUTCOME_FIX[res.outcome] || null, why: res.message };
+        if (res.outcome === 'host-question') return { state: 'unknown', why: res.message };
         return unreadable(res);
       }
       const a = ans(ctx, 'setup.ssh.result');
       if (!a) return { state: 'blank' };
       const i = SSH_RESULTS.indexOf(a);
       if (i === 0) return { state: 'ready', why: '리눅스 프롬프트로 바뀌었다. 접속에 성공했다.' };
-      if (i === 5) return { state: 'unknown', why: '아직 접속 중이다. 내 VM에 접속하는 것이 맞으므로 yes를 입력하고 Enter를 누른 뒤 진행 순서 2번부터 이어 간다.' };
+      if (i === 5) return { state: 'unknown', why: analyzer().sshHostKeyGuide };
       return { state: 'problem', fix: SSH_RESULT_FIX[i], why: a + '가 나왔다.' };
     },
   };
@@ -714,7 +715,7 @@
     no: '1-3',
     title: 'ip route — 기본 경로와 게이트웨이 찾기',
     question: '이 VM은 자기 네트워크 밖(예: 인터넷)으로 가는 패킷을 누구에게 넘기는가? 같은 네트워크 안의 장비에는 어떻게 보내는가?',
-    why: '인터넷이 안 될 때 확인할 곳은 \'동네 밖으로 나가는 출입문(게이트웨이)이 정해져 있는가\'다. default 줄이 없으면 이 VM은 자기 네트워크 밖으로 나갈 길이 없다. 여기서 찾은 게이트웨이 주소가 1-4, 1-6, 1-10 명령에 자동으로 채워진다.',
+    why: '인터넷이 안 될 때 확인할 곳은 \'동네 밖으로 나가는 출입문(게이트웨이)이 정해져 있는가\'다. default는 목적지에 맞는 더 구체적인 경로가 없을 때 쓰는 기본 경로다. 여기서 찾은 게이트웨이 주소가 1-4, 1-6, 1-10 명령에 자동으로 채워진다.',
     terms: {
       question: [
         ['패킷', '네트워크로 오가는 데이터를 작게 나눈 묶음이다. 편지 한 통처럼 받는 주소와 보내는 주소가 붙어 있다. 시작하기 페이지 참고.'],
@@ -738,7 +739,7 @@
     values: () => '바꿀 값이 없다. 그대로 입력한다.',
     ends: '결과를 보여주고 바로 끝난다. 프롬프트가 다시 나타나면 끝난 것이다.',
     copy: {
-      from: '<code>default</code>로 시작하는 줄. 보통 첫 줄이다.',
+      from: '명령 바로 아래 첫 번째 경로 줄. <code>default</code>가 없거나 뒤에 있어도 보이는 경로를 모두 포함한다.',
       to: '마지막 경로 줄. 작성자의 VM에서는 <code>172.16.89.0/24 dev ens160 ...</code>로 시작하는 둘째 줄이 마지막이었다. 줄이 더 있으면 모두 복사한다.',
       extra: COPY_EXTRA,
       fail: '<code>RTNETLINK answers: ...</code> 같은 오류 줄이 나오면 그 줄을 복사한다.',
@@ -755,7 +756,7 @@
       '<code>default via 172.16.89.2 dev ens160</code>: <code>default</code>는 다른 줄에 맞는 목적지가 없을 때 쓰는 기본 경로다. <code>via</code> 뒤의 172.16.89.2가 패킷을 대신 넘겨받아 전달해 주는 장비, 곧 기본 게이트웨이다. <code>dev ens160</code>은 ens160 장치로 내보낸다는 뜻이다. 8.8.8.8처럼 이 VM의 네트워크 밖으로 가는 패킷은 이 줄을 따른다.',
       '<code>172.16.89.0/24 dev ens160 ... scope link</code>: 172.16.89.0/24 네트워크(172.16.89.0부터 172.16.89.255까지)로 가는 패킷은 <code>via</code> 없이 ens160으로 직접 보낸다는 뜻이다. 같은 네트워크에 있는 장비에는 게이트웨이를 거치지 않는다. <code>scope link</code>는 이 목적지가 장치에 바로 연결된 네트워크 안에 있다는 표시다.',
       '<code>src 172.16.89.128</code>은 이 경로로 보낼 때 출발지로 쓰는 이 VM의 주소다. <code>proto dhcp</code>는 DHCP(주소를 자동으로 나눠 주는 방식)로 받은 정보로 만든 경로, <code>proto kernel</code>은 장치에 주소를 붙일 때 커널(리눅스의 핵심 프로그램)이 자동으로 만든 경로라는 표시다.',
-      '<code>metric 100</code>은 같은 목적지로 가는 경로가 여럿일 때 고르는 우선순위 값이다. 값이 작은 경로를 먼저 쓴다.',
+      '목적지에 맞는 줄이 여럿이면 주소 범위가 가장 좁은 경로를 쓴다. 예시의 게이트웨이 172.16.89.2는 172.16.89.0/24에 속하므로 default보다 그 줄이 먼저다. 같은 범위로 가는 경로끼리는 <code>metric</code> 값이 작은 쪽이 우선이다.',
     ],
     questions: [
       { key: 'route.gateway', label: 'default 줄의 via 뒤에 있는 기본 게이트웨이 주소는 무엇인가?', placeholder: 'IPv4 주소' },
@@ -763,7 +764,7 @@
       { key: 'route.pick', label: '8.8.8.8로 가는 패킷은 어느 줄을 따르는가?', choices: ['default 줄 (게이트웨이를 거친다)', 'via 없는 네트워크 줄 (직접 보낸다)'] },
     ],
     fixes: [
-      ['nodefault', '<code>default</code> 줄이 없다: 이 VM은 자기 네트워크 밖으로 나가는 길을 모른다. 0-2의 <code>ping -c 4 8.8.8.8</code>이 실패했다면 이 때문일 수 있다. 다만 출력 일부만 복사해서 안 보이는 것일 수도 있으므로 먼저 첫 줄부터 다시 복사한다.'],
+      ['nodefault', '<code>default</code> 줄이 없으면 먼저 경로 표 전체를 복사했는지 본다. 기본 경로가 없어도 특정 목적지로 가는 경로가 따로 있을 수 있다. 1-4에서 <code>ip route get 8.8.8.8</code>로 그 주소에 쓸 경로를 확인한다.'],
       ['multi', '<code>default</code> 줄이 두 개 이상이다: <code>metric</code> 값이 작은 줄을 먼저 쓴다. 이 앱도 metric이 가장 작은 줄의 게이트웨이를 정답으로 본다.'],
     ],
     fixFor: res => (res.kind === 'ip-route' && !res.values.gateway && res.status === 'partial' ? 'nodefault' : res.values.defaults && res.values.defaults.length > 1 ? 'multi' : null),
@@ -841,7 +842,7 @@
     copy: {
       from: '목적지 IP로 시작하는 첫 줄. 예: <code>8.8.8.8 via ...</code>',
       to: '그 아래 들여쓴 <code>cache</code> 줄.',
-      extra: '명령 하나의 출력만 붙여 넣는다. 명령 줄까지 함께 복사하면 어느 목적지를 물었는지 앱이 더 확실히 안다.',
+      extra: '먼저 (1)의 출력만 ‘내 Linux 출력’에 붙여 넣고 ‘출력 읽기’를 누른다. 세 질문에 답해 채점한 뒤, 같은 칸을 (2)의 출력으로 바꾸고 다시 ‘출력 읽기’를 눌러 <code>via</code>가 있는지 비교한다.',
       fail: '<code>RTNETLINK answers: Network is unreachable</code> 같은 오류가 나오면 그 한 줄을 복사한다.',
     },
     pasteLabel: '내 Linux 출력',
@@ -899,7 +900,7 @@
     no: '1-5',
     title: 'nslookup — 질의한 DNS 서버와 조회 결과 구분하기',
     question: '이 VM은 어느 DNS 서버에 이름을 물어보는가? 그 서버는 어떤 주소를 알려 주는가? "그런 이름은 없다"는 답과 "답이 없다"는 어떻게 다른가?',
-    why: 'IP 주소로는 되는데 이름으로는 접속이 안 되면 DNS를 의심한다. \'그런 이름은 없다(NXDOMAIN)\'는 이름이나 철자 문제이고, \'답이 없다\'는 DNS 서버까지 닿지 않는 연결 문제라서 원인이 다르다. 둘을 구분해야 다음에 이름을 고칠지, 1-6 ping으로 서버까지 닿는지 확인할지 정할 수 있다.',
+    why: 'IP 주소로는 되는데 이름으로 접속이 안 되면 DNS를 확인한다. NXDOMAIN은 물어본 이름이 없다는 답을 받은 경우다. 시간 초과는 기다리는 동안 DNS 답을 받지 못한 경우이므로 먼저 질문을 보낸 서버 주소를 확인한다.',
     terms: {
       parts: [
         ['문서용 주소 192.0.2.1', '192.0.2.0부터 192.0.2.255까지는 설명서와 예제에 쓰도록 따로 정해 둔 주소다. 실제 장비에 붙이지 않으므로 이 주소로 보낸 질문에는 아무도 답하지 않는다.'],
@@ -944,14 +945,14 @@
       note: '아래 DNS 서버 주소(192.168.10.2)는 예시다. 조회된 google.com의 주소도 위치와 시간에 따라 달라진다.',
     },
     reading: [
-      '주소가 두 군데 나온다. 위쪽 <code>Server:</code>와 <code>Address: 172.16.89.2#53</code>은 <b>질의한 DNS 서버</b>, 곧 물어본 쪽의 주소다. <code>#53</code>은 DNS가 쓰는 포트 번호 53이다. 작성자의 VM에서는 기본 게이트웨이와 같은 172.16.89.2다. VMware NAT 장치가 DNS 질문도 받아 대신 전달하기 때문이다.',
+      '주소가 두 군데 나온다. 위쪽 <code>Server:</code>와 <code>Address: 172.16.89.2#53</code>은 <b>질의한 DNS 서버</b>, 곧 VM이 질문을 보낸 서버의 주소다. <code>#53</code>은 DNS가 쓰는 포트 번호 53이다. 작성자의 VM에서는 기본 게이트웨이와 같은 172.16.89.2다. VMware NAT 장치가 DNS 질문도 받아 대신 전달하기 때문이다.',
       '<code>Non-authoritative answer:</code> 아래의 <code>Name:</code>과 <code>Address:</code>는 <b>조회 결과</b>, 곧 google.com의 주소다. "Non-authoritative"는 이 답을 준 서버가 google.com을 직접 관리하는 서버가 아니라, 대신 찾아서 알려 준 답이라는 뜻이다.',
       '조회 결과에 점 네 덩어리(142.250.198.142)는 IPv4 주소, 콜론이 섞인 값(2404:6800:...)은 IPv6 주소다. 한 이름에 주소가 여러 개 붙어 있을 수 있다.',
-      '<code>** server can\'t find no-such-name.invalid: NXDOMAIN</code>: DNS 서버가 <b>답을 했고</b>, 그 답이 "그런 이름은 없다(NXDOMAIN, Non-Existent Domain)"였다. 위쪽에 Server 줄이 있다는 것 자체가 서버와 주고받기가 됐다는 뜻이다.',
+      '<code>** server can\'t find no-such-name.invalid: NXDOMAIN</code>: DNS 서버가 <b>답을 했고</b>, 그 답이 "그런 이름은 없다(NXDOMAIN, Non-Existent Domain)"였다. 위쪽 Server: 줄은 질문을 보낸 서버를 가리킨다. 답을 받았다는 근거는 아래쪽의 NXDOMAIN이다.',
       '<code>;; communications error to 192.0.2.1#53: timed out</code>과 <code>;; no servers could be reached</code>: 정해진 시간 안에 <b>아무 답도 받지 못했다</b>. 이름이 있는지 없는지는 모른다. NXDOMAIN과는 다르다.',
     ],
     questions: [
-      { key: 'ns.server', label: '질의한 DNS 서버(물어본 쪽)의 주소는 무엇인가?', placeholder: 'IPv4 주소' },
+      { key: 'ns.server', label: 'VM이 질문을 보낸 DNS 서버 주소는 무엇인가? Server: 줄이 없으면 communications error to 줄에서 to 다음부터 # 앞까지 읽는다.', placeholder: 'IPv4 주소' },
       { key: 'ns.result', label: '이 조회는 어떻게 끝났는가?', choices: NS_RESULTS },
       { key: 'ns.ipv4', label: '조회 결과로 받은 IPv4 주소는 무엇인가? 주소를 받지 못했으면 "없음"이라고 적는다.', placeholder: 'IPv4 주소 또는 없음' },
     ],
@@ -1019,7 +1020,7 @@
       reading: [
         ['56(84) bytes', '바이트는 데이터 크기의 단위다. 56바이트는 확인 요청에 담는 내용이고, 여기에 IP 머리말 20바이트와 ICMP 머리말 8바이트를 더하면 84바이트가 된다. 응답 줄의 64 bytes는 내용 56바이트에 ICMP 머리말 8바이트를 더한 크기다.'],
         ['icmp_seq', 'seq는 sequence(순서)의 줄임말이다. 보낸 요청마다 1부터 하나씩 늘어나는 번호가 붙고, 응답 줄의 icmp_seq는 몇 번째 요청에 대한 응답인지 알려 준다. 중간 번호가 빠져 있으면 그 요청의 응답은 오지 않은 것이다.'],
-        ['ttl=128', 'ttl은 거칠 수 있는 장비 수의 한도다(0-2 참고). Windows는 보통 128에서 시작한다. VMware NAT(1-5 참고)에서는 VM에 건네지는 응답을 Windows PC 쪽의 NAT 장치가 다시 만들어 보내는 것으로 보이며, 그래서 8.8.8.8의 응답도 128로 보일 수 있다.'],
+        ['ttl=128', '작성자의 출력에서 응답 패킷이 VM에 도착했을 때 남은 ttl 값은 128이다. 이 숫자만으로 어느 장비가 응답을 만들었는지는 알 수 없다.'],
         ['rtt min/avg/max/mdev', 'rtt(round-trip time)는 보내고 응답을 받기까지 걸린 왕복 시간이다. min은 가장 짧은 값, avg는 평균, max는 가장 긴 값이다. mdev는 응답 시간이 얼마나 들쭉날쭉했는지를 나타내는 값으로, 클수록 고르지 않았다는 뜻이다.'],
       ],
       fixes: [
@@ -1043,10 +1044,11 @@
     values: env => {
       const w = winHost(env);
       return (env.gateway ? '(1)의 <code>' + env.gateway + '</code>는 1-3에서 저장한 기본 게이트웨이다. ' : '(1)의 <code>게이트웨이주소</code>는 1-3의 <code>ip route</code>에서 찾은 via 뒤 주소로 바꾼다. 1-3을 채점하면 자동으로 채워진다. ') +
-        (w ? '(3)의 <code>' + w + '</code>는 내 VM IP(' + env.ipv4 + ')의 마지막 덩어리를 1로 바꾼 주소다. VMware NAT에서 Windows PC의 VMware 네트워크(VMnet8) 쪽 주소는 보통 이 주소다. 다르면 PowerShell에서 <code>ipconfig</code>를 실행해 \'VMware Network Adapter VMnet8\'의 IPv4 주소로 바꾼다.'
-          : '(3)의 <code>Windows주소</code>는 Windows PC의 VMware 네트워크(VMnet8) 쪽 주소다. VMware NAT에서는 보통 VM IP의 마지막 덩어리를 1로 바꾼 주소다(예: 172.16.89.1). 0-2에서 VM IP를 저장하면 자동으로 채워진다.');
+        (w ? '(3)의 <code>' + w + '</code>는 내 VM IP(' + env.ipv4 + ')의 마지막 덩어리를 1로 바꾼 주소다. Windows PC 주소로 예상한 값이다.'
+          : '(3)의 <code>Windows주소</code>는 Windows PC의 VMware 네트워크(VMnet8) 쪽 주소다.') +
+        ' (3)을 실행하기 전에 Windows에서 PowerShell 창을 하나 더 열고 PS로 시작하는 프롬프트에서 <code>ipconfig</code>를 실행한다. VMware Network Adapter VMnet8의 IPv4 주소를 읽고, SSH로 VM에 접속해 둔 창으로 돌아와 그 주소를 (3)의 목적지로 쓴다.';
     },
-    ends: '1초에 한 번씩 네 번 보낸 뒤 통계 줄을 출력하고 끝난다. 응답이 하나도 없어도 네 번 보낸 뒤 끝난다. 3~4초쯤 걸린다.',
+    ends: '1초에 한 번씩 네 번 보낸 뒤 통계 줄을 출력하고 끝난다. 응답이 하나도 없어도 네 번 보낸 뒤 끝난다. 통계가 나오고 VM 프롬프트가 돌아올 때까지 기다린다.',
     copy: {
       from: '<code>PING</code>으로 시작하는 첫 줄.',
       to: '<code>packets transmitted</code>가 들어 있는 통계 줄. 그 아래 <code>rtt min/avg/max/mdev</code> 줄이 있으면 그 줄까지. 응답이 없으면 rtt 줄은 나오지 않는다.',
@@ -1063,7 +1065,7 @@
     },
     reading: [
       '<code>PING 172.16.89.2 (172.16.89.2) 56(84) bytes of data.</code>: 목적지와 보낼 크기다. 56은 확인 요청에 담는 데이터 크기(바이트), 괄호 안의 84는 머리말까지 더한 전체 크기다.',
-      '<code>64 bytes from 172.16.89.2: icmp_seq=1 ttl=128 time=0.528 ms</code>: 응답 하나다. <code>icmp_seq</code>는 몇 번째 요청에 대한 응답인지, <code>time</code>은 보내고 받기까지 걸린 왕복 시간이다. <code>ttl</code>은 응답 패킷에 남은 수명 값인데, VMware NAT에서는 NAT 장치가 대신 답하기 때문에 8.8.8.8의 응답도 128처럼 보일 수 있다. 이 값으로 거리를 따지지 않는다.',
+      '<code>64 bytes from 172.16.89.2: icmp_seq=1 ttl=128 time=0.528 ms</code>: 응답 하나다. <code>icmp_seq</code>는 몇 번째 요청에 대한 응답인지, <code>time</code>은 보내고 받기까지 걸린 왕복 시간이다. <code>ttl</code>은 응답이 도착했을 때 남은 수명 값이다.',
       '<code>4 packets transmitted, 4 received, 0% packet loss</code>: 네 번 보내 네 번 받았다. 몇 번 응답을 받았는지는 이 통계 줄의 received로 읽는다.',
       '(3)처럼 응답 줄 없이 <code>4 packets transmitted, 0 received, 100% packet loss</code>만 나오면 응답을 하나도 받지 못한 것이다. Windows PC는 기본 방화벽 설정이 다른 장비의 ping(ICMP 확인 요청)에 응답하지 않게 되어 있을 수 있다. 실제로 작성자의 환경에서는 172.16.89.1이 ping에 응답하지 않았지만 같은 Windows PC에서 0-4의 SSH 접속은 됐다. ping 실패만으로 장애라고 단정하지 않는다.',
     ],
@@ -1073,8 +1075,8 @@
       { key: 'ping.judge', label: '이 결과로 말할 수 있는 것은 무엇인가?', choices: PING_JUDGE },
     ],
     fixes: [
-      ['loss', '<code>100% packet loss</code>(응답 0번): 목적지가 응답하지 않았다. 상대가 꺼졌는지, 방화벽이 ICMP를 막는지, 경로가 끊겼는지 이것만으로는 구분할 수 없다. 특히 Windows PC는 기본 방화벽 설정 때문에 ping에 응답하지 않을 수 있다. 1-8의 nc나 1-9의 Test-NetConnection처럼 다른 방법으로 함께 확인한다.'],
-      ['some', '일부만 응답했다(예: <code>4 packets transmitted, 3 received</code>): 연결은 되지만 일부 요청이 사라졌다.'],
+      ['loss', '<code>100% packet loss</code>(응답 0번): 목적지에서 온 답을 받지 못했다. 상대가 꺼졌는지, 방화벽이 ICMP를 막는지, 경로가 끊겼는지 이것만으로는 구분할 수 없다. 특히 Windows PC는 기본 방화벽 설정 때문에 ping에 응답하지 않을 수 있다. 1-8의 nc나 1-9의 Test-NetConnection처럼 다른 방법으로 함께 확인한다.'],
+      ['some', '일부만 응답했다(예: <code>4 packets transmitted, 3 received</code>): 네 번 보내 세 번 답을 받았다. 나머지 한 번은 요청이 목적지에 도착했는지, 돌아오는 답이 빠졌는지 알 수 없다.'],
       ['unreach-from', '<code>From 주소 icmp_seq=1 Destination Host Unreachable</code>: 목적지가 아니라 다른 장비(또는 이 VM 자신)가 "그 주소의 장비를 찾을 수 없다"고 알려 온 것이다. 목적지 응답으로 세지 않는다.'],
       ['resolve', '<code>ping: 이름: Name or service not known</code> 또는 <code>Temporary failure in name resolution</code>: 이름을 IP로 바꾸지 못해 확인 요청을 보내지도 못했다. ICMP 실패가 아니라 이름 조회 실패다. 1-5의 nslookup으로 확인한다.'],
       ['netunreach', '<code>ping: connect: Network is unreachable</code>: 이 목적지로 가는 경로가 없어 보내지도 못했다. 1-3의 <code>default</code> 줄을 확인한다.'],
@@ -1117,20 +1119,20 @@
 
   // ----- 1-7 ss -lnt -----
   const SAMPLE_SS = 'State  Recv-Q Send-Q Local Address:Port Peer Address:Port\nLISTEN 0      128          0.0.0.0:22        0.0.0.0:*\nLISTEN 0      4096       127.0.0.1:631       0.0.0.0:*\nLISTEN 0      128             [::]:22           [::]:*\nLISTEN 0      4096           [::1]:631          [::]:*\nLISTEN 0      4096               *:9090            *:*';
-  const SS_SCOPE = ['모든 주소에서 받는다 (다른 PC에서도 연결할 수 있다)', '이 VM 안에서만 받는다 (127.0.0.1 또는 [::1])', '이 출력에 22번이 없다'];
+  const SS_SCOPE = ['모든 주소에서 연결을 기다린다 (다른 PC에서 연결되는지는 별도로 검사한다)', '이 VM 안에서만 받는다 (127.0.0.1 또는 [::1])', '이 출력에 22번이 없다', '지정된 VM 주소에서 연결을 기다린다'];
   const ssLoopOnly = res => res.values.ports.filter(p => { const s = analyzer().ssPort(res, p); return s.state === 'listening' && s.scope === 'loopback'; });
   CARDS['ss'] = {
     no: '1-7',
     title: 'ss -lnt — 이 VM이 연결을 기다리는 주소와 포트 찾기',
-    question: '이 VM 안에서 TCP 연결을 기다리는 프로그램은 어떤 주소와 포트에서 기다리는가? 다른 PC에서도 연결할 수 있는 포트와 이 VM 안에서만 받는 포트는 무엇인가?',
-    why: '서비스에 접속이 안 될 때는 서버 안에서 그 서비스의 프로그램이 해당 포트로 연결을 기다리고 있는지부터 확인한다. 기다리는 프로그램이 없으면 밖에서 아무리 연결해도 거절되고, 127.0.0.1에서만 기다리면 이 VM 안에서만 연결되어 다른 PC에서는 연결할 수 없다. 이 결과로 어떤 주소와 포트에서 기다리는지는 알 수 있지만, 방화벽이 바깥 연결을 막는지나 실제로 다른 PC에서 연결되는지는 알 수 없다. 그것은 1-8, 1-9에서 직접 연결해 보고 확인한다.',
+    question: 'LISTEN 줄에서 어떤 주소와 포트를 읽을 수 있는가? 그중 이 VM 안에서만 연결을 기다리는 포트는 무엇인가?',
+    why: '서비스에 접속이 안 되면 먼저 VM 안에서 해당 포트가 어느 주소로 연결을 기다리는지 확인한다. Windows PC에서 그 포트까지 실제로 연결되는지는 1-9에서 따로 검사한다.',
     terms: {
       question: [
         ['포트와 TCP', '포트는 한 장비 안에서 어느 프로그램에게 갈지 정하는 번호이고, TCP는 데이터를 주고받기 전에 먼저 연결을 맺는 방식이다. 시작하기 페이지의 \'네트워크 기초 지도\'와 1-5 참고.'],
       ],
       reading: [
         ['LISTEN', '서버 프로그램이 연결을 받으려고 포트를 열어 두고 기다리는 상태다. 가게가 문을 열어 두고 손님을 기다리는 것과 같다. 이 줄이 있어야 그 포트로 들어오는 연결을 받을 수 있다.'],
-        ['0.0.0.0과 [::]와 *', '0.0.0.0은 이 VM의 모든 IPv4 주소, [::]는 모든 IPv6 주소에서 기다린다는 뜻이다. *는 IPv4와 IPv6를 가리지 않고 모든 주소에서 기다린다는 뜻이다. 셋 모두 다른 PC에서 온 연결도 받는다는 점은 같고, 127.0.0.1과 [::1]은 이 VM 자신에게서 온 연결만 받는다.'],
+        ['0.0.0.0과 [::]와 *', '0.0.0.0은 이 VM의 모든 IPv4 주소, [::]는 모든 IPv6 주소에서 기다린다는 뜻이다. *는 특정 주소 하나에 한정하지 않고 기다린다는 표시다. 127.0.0.1과 [::1]은 VM 자신을 가리킨다.'],
         ['sshd와 데몬', '데몬은 화면 없이 뒤에서 계속 돌아가며 요청을 기다리는 프로그램이다. 이름 끝의 d가 daemon(데몬)의 d이고, sshd는 SSH 접속을 받는 데몬이다. 0-4의 systemctl이 켜고 끄는 서비스가 이런 프로그램이다.'],
         ['CUPS', '리눅스에서 인쇄를 맡는 프로그램이다. 631번 포트를 쓰며, 이 실습과는 관계가 없다.'],
         ['Cockpit', '웹 브라우저로 서버 상태를 보고 관리할 수 있게 해 주는 프로그램이다. 9090번 포트를 쓴다. 작성자의 VM에서는 이 포트로 연결을 기다리고 있었지만 이 실습에서는 쓰지 않는다.'],
@@ -1165,20 +1167,20 @@
     reading: [
       '제목 줄 아래 한 줄이 연결을 기다리는 소켓 하나다. <code>State</code>의 <code>LISTEN</code>은 연결을 기다리는 중이라는 뜻이다. <code>Recv-Q</code>와 <code>Send-Q</code>는 이 실습에서 읽지 않는다.',
       '<code>Local Address:Port</code>가 이 VM에서 기다리는 주소와 포트다. 마지막 콜론(:) 뒤가 포트 번호다. <code>Peer Address:Port</code>는 연결해 올 상대인데, 아직 정해지지 않아 <code>*</code>로 나온다.',
-      '<code>0.0.0.0:22</code>: 0.0.0.0은 이 VM의 모든 IPv4 주소라는 뜻이다. 그래서 다른 PC에서 이 VM의 주소(예: 172.16.89.128)로 22번에 연결해 와도 받는다. 22번은 SSH 접속을 받는 sshd가 기다리는 포트다. 0-4에서 SSH로 접속할 수 있었던 이유다.',
+      '<code>0.0.0.0:22</code>: 0.0.0.0은 이 VM의 모든 IPv4 주소라는 뜻이다. 예시에서는 22번 포트가 모든 IPv4 주소에서 연결을 기다린다. SSH가 보통 22번을 쓰지만 이 표에는 프로그램 이름이 나오지 않는다.',
       '<code>127.0.0.1:631</code>: 127.0.0.1은 이 VM 자기 자신을 가리키는 주소(loopback)다. 이 포트는 이 VM 안에서 온 연결만 받고, 다른 PC의 연결은 받지 않는다. 631은 인쇄 서비스(CUPS)가 쓰는 포트다.',
       '<code>[::]:22</code>와 <code>[::1]:631</code>: 대괄호 안은 IPv6 주소다. <code>[::]</code>는 모든 IPv6 주소, <code>[::1]</code>은 IPv6의 자기 자신 주소다. 앞의 두 줄과 같은 내용을 IPv6로도 기다린다는 뜻이다.',
-      '<code>*:9090</code>: <code>*</code>는 IPv4와 IPv6의 모든 주소에서 기다린다는 뜻이다. 9090은 0-4에서 SSH로 접속했을 때 <code>Web console: https://...:9090/</code>으로 안내된 웹 관리 화면(Cockpit)의 포트다.',
+      '<code>*:9090</code>: <code>*</code>는 특정 주소 하나에 한정하지 않고 기다린다는 뜻이다. 9090은 0-4에서 SSH로 접속했을 때 <code>Web console: https://...:9090/</code>으로 안내된 웹 관리 화면(Cockpit)의 포트다.',
     ],
     questions: [
       { key: 'ss.ports', label: 'LISTEN 상태로 기다리는 포트 번호를 모두 적는다. (쉼표로 구분, 같은 번호는 한 번만)', placeholder: '예: 22, 631' },
-      { key: 'ss.scope22', label: '22번 포트는 어디에서 오는 연결을 받는가?', choices: SS_SCOPE },
+      { key: 'ss.scope22', label: '22번 포트는 어느 주소에서 연결을 기다리는가?', choices: SS_SCOPE },
       { key: 'ss.loop', label: '이 VM 안에서만(127.0.0.1 또는 [::1]) 기다리는 포트 번호는 무엇인가? 없으면 "없음"이라고 적는다.', placeholder: '포트 번호 또는 없음' },
     ],
     fixes: [
       ['partial', '제목 줄(<code>State ...</code>)이 없거나 마지막 줄이 잘렸다: 출력 일부만 붙여 넣은 것이다. 목록에 없는 포트를 "기다리지 않는다"고 단정하지 않는다. 제목 줄부터 마지막 LISTEN 줄까지 다시 복사한다.'],
-      ['no22', 'LISTEN 줄에 22번이 없다: 이 VM에서 SSH 접속을 받는 프로그램(sshd)이 연결을 기다리지 않는다. 0-4에서 <code>Connection refused</code>가 나왔다면 이 때문이다. VM 터미널에서 <code>sudo systemctl enable --now sshd</code>로 켠다.'],
-      ['loop', '<code>127.0.0.1:포트</code>나 <code>[::1]:포트</code>로만 기다리는 포트가 있다: 그 포트는 이 VM 안에서 온 연결만 받는다. 다른 PC에서 그 포트로 연결하면 거절된다.'],
+      ['no22', '전체 목록에 22번 LISTEN 줄이 없으면 현재 VM에서 TCP 22번으로 기다리는 소켓이 없는 것이다. SSH를 쓸 때는 VM 터미널에서 <code>systemctl status sshd</code>로 서비스 상태를 확인한다.'],
+      ['loop', '<code>127.0.0.1:포트</code>나 <code>[::1]:포트</code>로만 기다리는 포트가 있다: 그 포트는 이 VM 안에서 온 연결만 받는다.'],
     ],
     fixFor: res => (res.status === 'partial' ? 'partial' : res.status !== 'ok' ? null
       : analyzer().ssPort(res, '22').state === 'not-listening' ? 'no22' : ssLoopOnly(res).length ? 'loop' : null),
@@ -1196,12 +1198,12 @@
   RULES['ss.scope22'] = res => {
     const s = analyzer().ssPort(res, '22');
     if (s.state === 'unknown') return { skip: s.reason };
-    const show = s.state === 'not-listening' ? SS_SCOPE[2] : s.scope === 'loopback' ? SS_SCOPE[1] : SS_SCOPE[0];
+    if (res.status === 'partial' && s.scope !== 'all') return { skip: '다른 수신 주소의 22번 줄이 빠졌을 수 있어 전체 수신 범위는 채점하지 않는다.' };
+    const show = s.state === 'not-listening' ? SS_SCOPE[2] : { loopback: SS_SCOPE[1], all: SS_SCOPE[0], specific: SS_SCOPE[3] }[s.scope];
     return {
       type: 'choice', accept: [show], show, lines: s.lines,
-      explain: s.state === 'not-listening' ? '제목 줄부터 끝까지 있는 출력에 22번 LISTEN 줄이 없다.'
-        : s.scope === 'loopback' ? s.reason
-        : '22번을 ' + s.addresses.join(', ') + '에서 기다린다. 0.0.0.0, [::], *는 "이 VM의 모든 주소"라는 뜻이라 다른 PC에서 오는 연결도 받는다.',
+      explain: s.reason + (s.scope === 'all' ? ' 0.0.0.0은 VM의 모든 IPv4 주소, [::]는 모든 IPv6 주소를 가리킨다.' : '') +
+        ' Windows PC에서 VM의 22번 포트에 연결되는지는 1-9에서 Test-NetConnection으로 검사한다.',
     };
   };
   RULES['ss.loop'] = res => {
@@ -1211,7 +1213,7 @@
       type: 'set', accept: loop.length ? [loop.join(',')] : ['없음', '없다', 'none', '-'], show: loop.length ? loop.join(', ') : '없음',
       lines: loop.length ? [].concat.apply([], loop.map(p => analyzer().ssPort(res, p).lines)) : res.values.listeners.map(x => x.line),
       explain: loop.length ? '127.0.0.1이나 [::1]은 이 VM 자기 자신의 주소다. 이 주소로만 기다리는 포트는 이 VM 안에서 온 연결만 받는다. 같은 포트를 0.0.0.0이나 *로도 기다리면 여기에 넣지 않는다.'
-        : '모든 포트가 0.0.0.0, [::], * 같은 "모든 주소"에서 기다린다. 이 VM 안에서만 받는 포트는 없다.',
+        : '이 목록에서 자기 자신을 가리키는 주소로만 기다리는 포트는 없다.',
     };
   };
 
@@ -1226,7 +1228,7 @@
     no: '1-8',
     title: 'nc -vz -w 3 — 지정한 TCP 포트로 연결해 보기',
     question: '이 VM에서 지정한 주소의 TCP 포트로 연결하면 연결 성공, 거절 응답, 응답 없음 가운데 무엇이 나오는가?',
-    why: 'ping은 되는데 SSH나 웹 같은 서비스에 접속이 안 될 때, 그 서비스의 포트까지 TCP 연결이 되는지 확인한다. 거절 응답은 상대 장비까지는 닿았지만 그 포트에서 기다리는 프로그램이 없다는 뜻이고, 응답 없음은 어디까지 닿았는지 알 수 없다는 뜻이라 원인이 다르다. 거절이면 상대 장비에서 1-7로 기다리는 포트를 보고, 응답 없음이면 주소, 경로, 방화벽을 살피는 식으로 다음 점검이 갈린다. 연결에 성공해도 로그인이나 서비스가 제대로 동작하는지까지는 알 수 없다.',
+    why: 'ping에 답이 와도 SSH나 웹에 접속되지 않을 수 있다. nc는 지정한 주소와 포트로 TCP 연결이 맺어지는지 검사한다. 연결에 성공해도 로그인이나 서비스 동작은 따로 확인해야 한다.',
     terms: {
       question: [
         ['TCP 연결을 맺는다', '연결 요청을 보내고, 상대가 "받겠다"고 답하고, 다시 확인을 보내는 세 번의 주고받기로 연결이 맺어진다. 이 과정이 끝나야 데이터를 주고받을 수 있다. nc는 이 과정이 끝나는지까지만 확인한다.'],
@@ -1236,7 +1238,7 @@
         ['443번 포트', '웹사이트를 암호화해 주고받는 HTTPS가 보통 쓰는 포트다. 작성자의 VM에서는 1-7의 ss -lnt에 443번이 없었기 때문에, 거절 응답이 나오는 예로 썼다.'],
       ],
       reading: [
-        ['거절 응답(Connection refused)', '요청이 상대 장비에 닿았는데 그 포트에서 기다리는 프로그램이 없을 때, 상대 장비가 바로 "받지 않는다"고 돌려보내는 응답이다. 답이 곧바로 오므로 기다리지 않고 끝난다.'],
+        ['거절 응답(Connection refused)', 'TCP 연결 요청에 거절 응답이 돌아온 경우다. 해당 포트에서 기다리는 프로그램이 없거나 방화벽이 거절 응답을 보낼 때 나타날 수 있다.'],
         ['응답 없음(TIMEOUT)', '정해 둔 시간 안에 아무 답도 오지 않은 것이다. 상대가 꺼졌거나 주소가 틀려 요청이 닿지 못할 때, 또는 방화벽이 요청을 조용히 버리도록 설정되어 있을 때 이렇게 나온다. 그래서 응답 없음만으로는 어디서 막혔는지 알 수 없다.'],
       ],
     },
@@ -1260,9 +1262,9 @@
       : '(1)(2)의 <code>VM주소</code>는 0-2나 1-1에서 확인한 내 VM의 IPv4 주소로 바꾼다. 저장하면 자동으로 채워진다.',
     ends: '연결되거나 거절되면 바로 끝난다. 응답이 없으면 <code>-w 3</code>으로 정한 3초를 기다린 뒤 <code>TIMEOUT.</code>을 출력하고 끝난다.',
     copy: {
-      from: '<code>Ncat: Version</code>으로 시작하는 첫 줄.',
+      from: 'SSH로 접속한 창에서 방금 실행한 <code>nc</code> 명령이 있는 줄.',
       to: '마지막 <code>Ncat:</code> 줄. 연결되면 <code>... bytes received in ... seconds.</code> 줄, 실패하면 <code>Connection refused.</code>나 <code>TIMEOUT.</code> 줄이다.',
-      extra: '명령 하나의 출력만 붙여 넣는다. 명령 줄까지 함께 복사하면 어느 주소와 포트를 검사했는지 앱이 더 확실히 안다.',
+      extra: '한 번 실행한 명령과 그 결과만 ‘내 Linux 출력’에 붙여 넣는다. 거절이나 시간 초과 줄에는 포트가 없다. 명령 줄의 마지막 숫자에서 대상 포트를, 그 앞에서 대상 주소를 읽고, Ncat: 결과 줄에서 성공·거절·시간 초과를 구분한다.',
       fail: '<code>nc: command not found</code>가 나오면 그 줄을 복사한다.',
     },
     pasteLabel: '내 Linux 출력',
@@ -1276,9 +1278,8 @@
     reading: [
       '<code>Ncat: Version 7.92</code>: 프로그램 이름과 버전이다. 이 nc가 Ncat이라는 표시다.',
       '<code>Ncat: Connected to 172.16.89.128:22.</code>: TCP 연결에 성공했다. 그 포트에서 연결을 기다리는 프로그램이 있다는 뜻이다. <code>-z</code>라서 연결만 확인하고 바로 끊었기 때문에 다음 줄이 <code>0 bytes sent, 0 bytes received</code>다. SSH 로그인까지 된다는 뜻은 아니다.',
-      '<code>Ncat: Connection refused.</code>: 상대 장비까지는 닿았고, "그 포트에서 기다리는 프로그램이 없다"는 거절 응답이 돌아왔다. 0-4의 ssh에서 본 <code>Connection refused</code>와 같은 상황이다. 1-7의 <code>ss -lnt</code>에 443번 LISTEN 줄이 없던 것과 맞는다.',
+      '<code>Ncat: Connection refused.</code>: 연결이 맺어지지 않았고 거절 응답을 받았다. 작성자의 VM에서는 1-7의 LISTEN 목록에도 443번이 없었다.',
       '<code>Ncat: TIMEOUT.</code>: <code>-w 3</code>으로 정한 3초 안에 아무 응답도 받지 못했다. 상대가 꺼졌거나, 중간에서 막혔거나, 주소가 틀렸을 수 있다. 0-4의 ssh에서 본 <code>Connection timed out</code>과 같은 상황이다.',
-      '거절 응답은 "상대 장비까지는 닿았다"는 증거다. 응답 없음은 어디까지 닿았는지 알 수 없다는 뜻이다.',
       '(1)(2)는 VM 안에서 VM 자신의 주소로 연결해 본 <b>VM 내부에서 실행한 검사</b>다. Windows PC에서 VM까지 연결되는지는 이것으로 알 수 없다. 그것은 1-9의 Test-NetConnection으로 검사한다.',
     ],
     questions: [
@@ -1287,7 +1288,7 @@
       { key: 'nc.where', label: '이 검사는 어디에서 어디로 연결해 본 것인가?', choices: NC_WHERE },
     ],
     fixes: [
-      ['refused', '<code>Ncat: Connection refused.</code>: 상대까지 닿았지만 그 포트에서 기다리는 프로그램이 없다. 상대 장비에서 1-7의 <code>ss -lnt</code>로 그 포트의 LISTEN 줄이 있는지 확인한다.'],
+      ['refused', '<code>Ncat: Connection refused.</code>: VM 자신을 검사했다면 1-7의 <code>ss -lnt</code> 목록에서 명령에 쓴 포트가 어느 주소로 기다리는지 확인한다. 거절 응답만으로 원인을 특정할 수 없다.'],
       ['timeout', '<code>Ncat: TIMEOUT.</code>: 3초 안에 아무 응답이 없었다. 주소가 맞는지, 상대가 켜져 있는지 확인한다. 방화벽이 연결을 조용히 버리는 경우에도 이렇게 나온다.'],
       ['noroute', '<code>Ncat: No route to host.</code>: 그 주소로 가는 길이 없다는 알림을 받았다. 주소가 맞는지, 1-3의 경로가 맞는지 확인한다.'],
       ['notfound', '<code>nc: command not found</code>: 이 명령을 실행할 도구가 없다. 0-3의 <code>sudo dnf install -y nmap-ncat</code>으로 설치하거나, 이 카드를 \'예시로 연습\'으로 진행한다.'],
@@ -1304,7 +1305,7 @@
     return {
       type: 'choice', accept: [show], show, lines: res.evidence.outcome || [],
       explain: o === 'connected' ? 'Connected to 줄은 TCP 연결에 성공했다는 뜻이다. 그 포트에서 기다리는 프로그램이 있다.'
-        : o === 'refused' ? 'Connection refused.는 상대까지 닿았지만 그 포트에서 기다리는 프로그램이 없어 거절 응답이 돌아왔다는 뜻이다.'
+        : o === 'refused' ? res.message
         : 'TIMEOUT.은 정한 시간(-w 3) 안에 아무 응답도 받지 못했다는 뜻이다. 거절 응답과 달리 상대까지 닿았는지 알 수 없다.',
     };
   };
@@ -1336,7 +1337,7 @@
     no: '1-9',
     title: 'Test-NetConnection — Windows PC에서 VM의 TCP 포트로 연결해 보기',
     question: 'Windows PC에서 VM의 22번(SSH) 포트와 443번(HTTPS) 포트로 TCP 연결이 되는가? 연결이 된다는 것은 어디까지를 뜻하는가?',
-    why: '서버 안에서 되는 것과 실제 사용자 자리에서 되는 것은 다를 수 있다. 1-8의 nc는 VM이 자기 자신에게 연결해 본 것이라, 바깥에서 VM으로 들어오는 길의 문제(방화벽, 경로)는 드러나지 않을 수 있다. 그래서 사용자 쪽인 Windows PC에서 서버(VM)까지 직접 연결해 본다. 다만 TCP 연결 성공은 그 포트까지 연결이 맺어진다는 뜻일 뿐, 로그인 성공은 아니다.',
+    why: '서버 안에서 되는 것과 실제 사용자 자리에서 되는 것은 다를 수 있다. 1-8의 (1)과 (2)는 VM에서 자기 주소로, (3)은 VM에서 다른 주소로 검사했다. 이 결과에는 바깥에서 VM으로 들어오는 길의 문제(방화벽, 경로)는 드러나지 않을 수 있다. 그래서 사용자 쪽인 Windows PC에서 서버(VM)까지 직접 연결해 본다. 다만 TCP 연결 성공은 그 포트까지 연결이 맺어진다는 뜻일 뿐, 로그인 성공은 아니다.',
     terms: {
       parts: [
         ['PowerShell 명령(cmdlet)', 'PowerShell의 명령은 Test-NetConnection처럼 \'동사-명사\' 모양의 이름을 쓰고, 이런 명령을 흔히 cmdlet(커맨드렛)이라고 부른다. 엄밀히 Test-NetConnection은 함수(Function) 형태로 들어 있지만 쓰는 방법은 같다. 대문자와 소문자를 가리지 않는다.'],
@@ -1431,7 +1432,7 @@
   const SAMPLE_TR_OUT = 'traceroute to 8.8.8.8 (8.8.8.8), 30 hops max, 60 byte packets\n 1  172.16.89.2  0.581 ms  0.236 ms  0.086 ms\n' + starHops(2, 30);
   // [직접 만든 예시] 비교용: 목적지까지 응답이 돌아온 경우 (문서용 주소 203.0.113.0/24, 198.51.100.0/24 사용)
   const MADE_TR_REACHED = 'traceroute to 203.0.113.10 (203.0.113.10), 30 hops max, 60 byte packets\n 1  172.16.89.2  0.512 ms  0.301 ms  0.288 ms\n 2  * * *\n 3  198.51.100.1  8.104 ms  7.992 ms  8.051 ms\n 4  203.0.113.10  9.870 ms  9.802 ms  9.911 ms';
-  const TR_SEEN = ['목적지 응답 확인 (마지막에 목적지 주소가 나왔다)', '중간 홉만 응답 (목적지는 나오지 않았다)', '응답한 홉이 하나도 없다 (모두 *)'];
+  const TR_SEEN = ['목적지 응답 확인', '중간 홉만 응답 (붙여 넣은 범위)', '응답한 홉이 하나도 없다 (모두 *)', '도달 불가(!H) 알림으로 종료'];
   const TR_JUDGE = ['목적지가 응답해 닿는 것을 확인했다', '주어진 출력만으로 판정하기 어렵다'];
   CARDS['traceroute'] = {
     no: '1-10',
@@ -1467,10 +1468,10 @@
     values: env => env.gateway
       ? '(1)의 <code>' + env.gateway + '</code>는 1-3에서 저장한 기본 게이트웨이다. 자동으로 채웠다.'
       : '(1)의 <code>게이트웨이주소</code>는 1-3의 <code>ip route</code>에서 찾은 via 뒤 주소로 바꾼다. 1-3을 채점하면 자동으로 채워진다.',
-    ends: '목적지가 응답하거나, 첫 줄의 <code>30 hops max</code>대로 30번 홉까지 가면 끝난다. <code>* * *</code> 줄이 많으면 응답을 기다리느라 끝날 때까지 시간이 꽤 걸린다. 중간에 Ctrl + C로 멈추면 출력이 끝까지 나오지 않아 앱이 \'일부 누락 의심\'으로 표시한다.',
+    ends: '목적지가 응답하거나 최대 홉 수에 이르면 끝난다. 도달 불가 알림을 받고 일찍 끝날 수도 있다. 별표가 나오거나 중간에 !H가 한 번 보여도 VM 프롬프트가 돌아올 때까지 기다린다.',
     copy: {
       from: '<code>traceroute to</code>로 시작하는 첫 줄.',
-      to: '마지막 홉 줄. 목적지 주소가 나온 줄이나, 30으로 시작하는 줄이다. 작성자의 VM에서는 두 명령 모두 <code>30  * * *</code> 줄이 마지막이었다.',
+      to: 'VM 프롬프트가 돌아오면 바로 위의 마지막 홉 줄까지 복사한다. 30번 전에 <code>!H</code>로 끝났다면 그 줄과 돌아온 프롬프트를 함께 복사한다. 작성자의 VM에서는 두 명령 모두 <code>30  * * *</code> 줄이 마지막이었다.',
       extra: '명령 하나의 출력만 붙여 넣는다. 줄이 많아 화면 위로 넘어갔다면 창을 위로 올려 첫 줄부터 복사한다.',
       fail: '<code>traceroute: command not found</code>가 나오면 그 줄을 복사한다.',
     },
@@ -1489,11 +1490,11 @@
     },
     reading: [
       '첫 줄 <code>traceroute to 8.8.8.8 (8.8.8.8), 30 hops max, 60 byte packets</code>: 목적지와, 최대 30홉까지 알아본다는 것, 60바이트 크기의 확인 패킷을 보낸다는 것이다.',
-      '그 아래 한 줄이 홉 하나다. 맨 앞 숫자가 홉 번호(몇 번째 장비인지)이고, 그 뒤가 응답한 장비의 IP다. 한 홉에 확인 패킷을 세 번 보내므로 왕복 시간(ms)이 세 개 나온다.',
-      '<code>* * *</code>: 세 번 모두 정해진 시간 안에 응답이 없었다는 뜻이다. 그 자리에 장비가 없다는 뜻이 아니라, 응답을 돌려주지 않았다는 뜻이다.',
+      '그 아래 한 줄이 홉 하나다. 맨 앞 숫자가 홉 번호(몇 번째 장비인지)이고, 그 뒤가 응답한 장비의 IP다. 세 번의 검사 결과를 왼쪽부터 읽는다. 답이 온 자리에는 왕복 시간(ms)이, 시간 안에 답을 받지 못한 자리에는 *가 표시된다. 한 줄에 둘이 섞일 수 있다.',
+      '<code>* * *</code>: 세 번 모두 정해진 시간 안에 응답이 없었다는 뜻이다. 이 표시만으로 어느 구간에서 요청이나 응답이 빠졌는지 알 수 없다.',
       '(1) 게이트웨이 172.16.89.2는 1-6에서 ping에 응답했는데, traceroute는 30홉 모두 <code>* * *</code>였다. 같은 서브넷에 있으므로 중간 장비 없이 1번 홉에 바로 나와야 할 목적지다. VMware NAT 장치가 traceroute의 확인 패킷에 응답을 돌려주지 않는 것으로 보인다. 이 출력만으로는 판정하기 어렵다.',
       '(2) 8.8.8.8은 1번 홉의 게이트웨이(172.16.89.2)만 응답하고 나머지는 <code>*</code>였다. VMware NAT를 지난 뒤의 장비가 보낸 알림이 VM까지 전달되지 않는 것으로 보인다. 1-6에서 8.8.8.8은 ping에 응답했으므로, 이 출력을 근거로 목적지에 닿지 못했다고 말할 수 없다. "주어진 출력만으로 판정하기 어려움"으로 둔다.',
-      '비교용 예시처럼 마지막 줄에 목적지 주소가 나오면 목적지가 응답한 것이다. 중간의 <code>2  * * *</code>는 그 장비가 응답만 하지 않은 것이고, 길이 끊긴 것이 아니다.',
+      '비교용 예시처럼 마지막 줄에 목적지 주소가 나오면 목적지가 응답한 것이다. 2번 홉에서는 답을 받지 못했지만 3번 홉과 목적지에서는 받았다. 2번 줄의 별표만 보고 그곳에서 길이 끊겼다고 판단할 수 없다.',
     ],
     questions: [
       { key: 'tr.target', label: '목적지 IP는 무엇인가? (traceroute to 줄의 괄호 안)', placeholder: 'IPv4 주소' },
@@ -1504,13 +1505,14 @@
     fixes: [
       ['allstar', '모든 홉이 <code>* * *</code>다: 응답한 장비가 하나도 없다. VMware NAT 환경에서는 게이트웨이처럼 ping에 응답하는 주소도 이렇게 나올 수 있다. 장애라고 단정하지 않고 "주어진 출력만으로 판정하기 어려움"으로 둔다. 1-6의 ping이나 1-8의 nc처럼 다른 방법으로 확인한다.'],
       ['midonly', '중간 홉만 응답하고 목적지는 나오지 않았다: VMware NAT 환경에서는 게이트웨이 너머의 응답이 VM에 전달되지 않아 흔히 이렇게 나온다. 목적지에 닿지 못했다고 단정하지 않는다.'],
-      ['reached', '마지막에 목적지 주소가 나왔다: 목적지가 응답했다. 중간에 <code>* * *</code>인 홉이 있어도 그 장비가 응답만 하지 않은 것이다.'],
-      ['cut', '30번 홉이나 목적지가 나오기 전에 출력이 끝났다: 복사가 끊겼거나 Ctrl + C로 멈췄다. 끝까지 기다린 뒤 첫 줄부터 다시 복사한다.'],
+      ['reached', '마지막에 목적지 주소가 나왔다: 목적지가 응답했다. 중간에 <code>* * *</code>인 홉이 있어도 그 너머의 목적지에서 답을 받은 검사다.'],
+      ['unreachable', '<code>!H</code>는 목적지 장비에 닿을 수 없다는 알림이다. 이 검사에서 목적지의 정상 응답은 확인되지 않았다.'],
+      ['uncertain', 'VM 화면과 붙여 넣은 마지막 홉을 대조한다. 프롬프트가 돌아왔다면 그 줄도 함께 복사한다. 직접 중단했다면 다시 실행한다.'],
       ['notfound', '<code>traceroute: command not found</code>: 이 명령을 실행할 도구가 없다. 0-3의 <code>sudo dnf install -y traceroute</code>로 설치하거나, 이 카드를 \'예시로 연습\'으로 진행한다.'],
     ],
     fixFor: res => (res.status === 'notfound' ? 'notfound'
-      : res.status === 'partial' && /홉에서 출력이 끝났다/.test(res.message) ? 'cut'
-      : { 'no-response': 'allstar', 'intermediate-only': 'midonly', reached: 'reached' }[res.outcome] || null),
+      : res.values.complete !== true ? 'uncertain'
+      : { 'host-unreachable': 'unreachable', 'no-response': 'allstar', 'intermediate-only': 'midonly', reached: 'reached' }[res.outcome] || null),
   };
   RULES['tr.target'] = res => {
     const t = res.values.targetIp;
@@ -1530,6 +1532,10 @@
   };
   RULES['tr.seen'] = res => {
     const o = res.outcome;
+    if (o === 'host-unreachable' && res.values.complete) return {
+      type: 'choice', accept: [TR_SEEN[3]], show: TR_SEEN[3], lines: res.evidence.unreachable, explain: res.message,
+    };
+    if (res.values.complete !== true) return { skip: '마지막 홉까지 포함됐는지 판정하기 어려워 전체 추적 결과는 채점하지 않는다.' };
     const show = o === 'reached' ? TR_SEEN[0] : o === 'intermediate-only' ? TR_SEEN[1] : o === 'no-response' ? TR_SEEN[2] : null;
     if (!show) return { skip: '출력이 끝까지 있지 않아 채점하지 않는다.' };
     const v = res.values;
@@ -1546,9 +1552,9 @@
     if (!o || res.status === 'partial') return { skip: '출력이 끝까지 있지 않아 채점하지 않는다.' };
     const show = o === 'reached' ? TR_JUDGE[0] : TR_JUDGE[1];
     return {
-      type: 'choice', accept: [show], show, lines: res.evidence.destination || res.evidence.target || [],
+      type: 'choice', accept: [show], show, lines: res.evidence.destination || res.evidence.unreachable || res.evidence.target || [],
       explain: o === 'reached' ? '목적지 주소가 홉 줄에 나왔으므로 목적지까지 닿는 것을 확인했다.'
-        : '목적지가 응답하지 않았지만, VMware NAT 환경에서는 닿는 목적지도 이렇게 나올 수 있다. 이 출력만으로는 닿는지 못 닿는지 판정하기 어렵다. ping(1-6)이나 nc(1-8)로 함께 확인한다.',
+        : '붙여 넣은 범위에서 목적지의 정상 응답을 확인하지 못했다. 다른 검사에서도 닿지 않는다고 단정할 수 없다. 1-6의 ping이나 1-8의 nc로 함께 확인한다.',
     };
   };
 
@@ -1624,12 +1630,12 @@
           ['VMware', '컴퓨터 안에 가상의 컴퓨터를 만들어 실행해 주는 프로그램이다.', 'VM을 켜고, VM과 Windows PC를 잇는 가상 네트워크를 만든다.'],
           ['VM (가상 머신)', 'Windows 안에서 돌아가는 또 하나의 컴퓨터다. 실제 부품 대신 VMware가 흉내 낸 부품으로 동작한다.', '실습 명령 대부분을 실행하는 곳이다.'],
           ['CentOS Stream', '리눅스의 한 종류다. 리눅스는 서버에 많이 쓰는 운영체제(Windows처럼 컴퓨터를 움직이는 기본 프로그램)다.', 'VM에 설치된 운영체제다. 0-1에서 이름과 버전을 확인한다.'],
-          ['가상 네트워크', 'VMware가 만든 가상의 네트워크다. VM과 Windows PC가 여기에 함께 연결된다. VMware의 NAT 방식에서는 VM이 이 네트워크를 거쳐 인터넷에 나간다.', '1단계 명령으로 이 네트워크의 주소·출입문·응답·포트를 확인한다.'],
+          ['가상 네트워크', 'VMware가 만든 가상의 네트워크다. VM과 Windows PC가 여기에 함께 연결된다. VMware의 NAT 방식에서는 VM이 이 네트워크를 거쳐 인터넷에 나간다. NAT는 VM이 밖으로 보낸 데이터의 출발지 주소를 Windows PC 쪽 주소로 바꾼다. 응답이 돌아오면 VMware가 요청한 VM으로 전달한다.', '1단계 명령으로 이 네트워크의 주소·출입문·응답·포트를 확인한다.'],
         ] } },
       ] },
       { title: '터미널과 프롬프트', blocks: [
         '터미널은 글자로 명령을 입력하고 결과를 글자로 받는 창이다. 아이콘을 마우스로 누르는 대신 명령을 한 줄씩 입력한다. 이 실습에서는 두 가지 터미널을 쓴다. 하나는 VMware 화면 안의 VM 터미널(리눅스)이고, 다른 하나는 Windows의 PowerShell이다. 앱의 명령마다 어느 터미널에서 실행하는지 적혀 있다.',
-        { manuscript: true, text: '0-1부터 0-3까지는 VMware 화면 안의 VM 터미널에서 실행한다. VMware에서 VM을 켜고 계정 이름과 비밀번호로 로그인하면 jin@localhost:~$ 나 [jin@localhost ~]$ 처럼 끝에 $가 붙은 줄이 나타난다. 이 줄을 프롬프트라고 한다. 컴퓨터가 명령을 기다리고 있다는 표시다. 프롬프트 뒤에 명령을 입력하고 Enter를 누른다. 프롬프트 자체는 입력하지 않는다.' },
+        { manuscript: true, text: '0-1부터 0-3까지는 VMware 화면 안의 VM 터미널에서 실행한다. VMware에서 VM을 켜고 계정 이름과 비밀번호로 로그인하면 jin@localhost:~$ 나 [jin@localhost ~]$ 처럼 끝에 $가 붙은 줄이 나타난다. 이 줄을 프롬프트라고 한다. 컴퓨터가 명령을 기다리고 있다는 표시다. 프롬프트 뒤에 명령을 입력하고 Enter를 누른다. 프롬프트 자체는 입력하지 않는다. VM 화면에 login:이 보이면 그 화면을 클릭하고 VM 계정 이름을 입력한 뒤 Enter를 누른다. Password:에서는 입력한 글자가 보이지 않아도 비밀번호를 끝까지 입력하고 Enter를 누른다.' },
         { table: { head: ['프롬프트의 부분', '뜻'], rows: [
           ['`jin`', 'VM(리눅스)에 로그인한 계정 이름이다. 사람마다 다르다. Windows 계정 이름과는 다를 수 있다.'],
           ['`localhost`', '이 컴퓨터(VM)의 이름(호스트 이름)이다.'],
@@ -1639,7 +1645,7 @@
         'Windows의 PowerShell에서는 `PS C:\\Users\\user>`처럼 PS로 시작하고 >로 끝나는 줄이 프롬프트다. user 자리에는 내 Windows 계정 이름이 나온다. 앱에서는 명령 앞에 프롬프트를 회색으로 보여주고, 복사 버튼은 프롬프트를 빼고 명령만 복사한다.',
         { table: { head: ['PowerShell 프롬프트의 부분', '뜻'], rows: [
           ['`PS`', 'PowerShell이라는 표시다.'],
-          ['`C:\\Users\\user`', '지금 있는 폴더다. 처음 열면 Windows 계정의 홈 폴더에서 시작한다.'],
+          ['`C:\\Users\\user`', '지금 있는 폴더다. 이 예시에서는 Windows 계정의 홈 폴더다. 다른 폴더에서 열면 PS와 > 사이의 경로도 달라진다.'],
           ['`>`', '명령을 기다린다는 표시다.'],
         ] } },
         'Windows 계정과 VM(리눅스) 계정은 서로 다르다. Windows는 Windows대로, VM은 VM대로 계정이 따로 있어 이름이 다를 수 있다. 0-4에서 ssh로 접속할 때는 VM의 계정 이름을 쓴다.',
@@ -1670,14 +1676,14 @@
       ] },
       { title: '이 앱의 진행 순서', blocks: [
         { flow: ['명령 복사', '터미널에서 실행', '출력 복사', '앱에 붙여넣기', '출력 읽기', '질문에 답하고 채점'] },
-        { callout: true, title: '실행만 하면 앱은 결과를 모른다', text: '터미널에서 명령을 실행해도 앱은 그 결과를 볼 수 없다. 출력을 붙여 넣고 **채점**(0단계는 **점검하기**)까지 해야 확인한 값이 \'내 환경 정보\'에 저장되고, 다음 명령의 노란 자리에 채워진다.' },
-        '0-1부터 0-3까지는 VMware 화면 안에서 실행하므로 복사가 안 될 수 있다. 그때는 출력을 눈으로 보고 확인 질문에 답한 뒤 점검하기를 누르면 된다. 붙여넣기는 복사할 수 있을 때만 하는 선택 사항이다.',
+        { callout: true, title: '실행만 하면 앱은 결과를 모른다', text: '0-1부터 0-4까지는 터미널 화면을 보며 확인 질문에 답하고 **점검하기**를 누른다. 출력 붙여넣기는 선택이다. 실제 터미널 실습의 0-2 (1)에서 켜진 장치(UP) 중 lo가 아닌 장치의 이름과 같은 줄의 IPv4 주소를 확인 질문에 적고 **점검하기**를 누르면 두 값이 저장된다.' },
+        '1단계에서는 내 출력을 붙여 넣고 ‘출력 읽기’를 누른 다음 질문에 답한 뒤 채점한다. 1-1에서는 쓸 수 있는 장치가 하나면 자동으로 저장되고, 여러 개면 채점 뒤 하나를 고른다. 1-2에서는 고른 장치의 IPv4 주소가, 1-3에서는 기본 게이트웨이가 출력에 있을 때 저장된다.',
         '각 카드의 \'예시로 연습\'을 누르면 작성자의 VM에서 나온 예시 출력으로 같은 과정을 연습할 수 있다. 내 VM이 아직 준비되지 않았을 때 쓴다.',
       ] },
       { title: '네트워크 기초 지도', blocks: [
         '이 실습에 필요한 개념만 짧게 정리한다. 각 개념은 1단계의 명령 하나와 짝을 이룬다.',
         { table: { cls: 'concepts', head: ['개념', '비유', '쉬운 설명', '확인하는 1단계 명령'], rows: [
-          ['IP 주소', '집 주소', '네트워크에 연결된 장치마다 붙는 주소다. 점으로 나뉜 숫자 네 덩어리(예: 172.16.89.128)로 쓴다. 편지를 보내려면 받는 사람 주소를 알아야 하듯, 통신하려면 상대의 IP 주소를 알아야 한다.', '`ip addr` (1-1, 1-2)'],
+          ['IP 주소', '집 주소', '네트워크에 연결된 장치마다 붙는 주소다. 이 실습에서 찾을 IPv4 주소는 점으로 나뉜 숫자 네 덩어리(예: 172.16.89.128)로 쓴다. 편지를 보내려면 받는 사람 주소를 알아야 하듯, 통신하려면 상대의 IP 주소를 알아야 한다.', '`ip addr` (1-1, 1-2)'],
           ['같은 네트워크 · 서브넷', '같은 동네', '주소의 앞부분이 같은 장치끼리는 같은 네트워크에 있다. 172.16.89.128/24에서 /24는 앞의 세 덩어리(172.16.89)가 같으면 같은 동네라는 뜻이다. 같은 동네 안에서는 출입문을 거치지 않고 바로 보낸다.', '`ip addr` (1-2), `ip route` (1-3)'],
           ['게이트웨이', '동네 밖으로 나가는 출입문', '다른 네트워크(인터넷 등)로 가는 패킷은 게이트웨이에게 넘긴다. 게이트웨이는 동네 밖으로 패킷을 내보내 준다. 이 실습에서는 VMware가 만든 가상 장치가 게이트웨이 역할을 한다.', '`ip route` (1-3), `ip route get` (1-4)'],
           ['DNS', '이름을 주소로 바꾸는 전화번호부', 'google.com 같은 이름은 사람이 기억하기 쉽게 붙인 것이다. 실제 통신은 IP 주소로 하므로 이름을 주소로 바꿔야 한다. 이 일을 해 주는 서버가 DNS 서버다.', '`nslookup` (1-5)'],
@@ -1686,7 +1692,7 @@
           ['경로와 홉', '편지가 거쳐 가는 우체국들', '패킷은 목적지까지 여러 장비를 거쳐 간다. 거쳐 가는 장비 하나하나를 홉이라고 한다. 응답하지 않는 홉은 * 로 나온다.', '`traceroute` (1-10)'],
         ] } },
         { callout: true, text: '이 순서(주소 → 출입문 → 이름 조회 → 응답 → 포트)가 곧 통신 문제를 점검하는 순서다.' },
-        '하드웨어는 하나만 알면 된다. 인터페이스는 랜카드(NIC)이고, VM의 인터페이스는 VMware가 만든 가상 랜카드다. ip addr에 나오는 ens160 같은 이름이 이 가상 랜카드의 이름이다.',
+        '인터페이스는 컴퓨터가 통신에 쓰는 통로다. ip addr에서 ens160 같은 이름은 VMware가 연결한 가상 랜카드를, lo는 VM이 자기 자신과 통신하는 통로를 가리킨다.',
       ] },
     ],
   };
@@ -1732,7 +1738,7 @@
       intro: '응답이 기대되는 게이트웨이부터 ping을 보낸다. 응답이 없을 때 그것만으로 장애라고 단정할 수 없는 이유를 함께 본다.' },
     { id: 'lab-ss', menu: 'ss -lnt', cards: ['ss'], group: '1단계 · 명령 익히기',
       title: '이 VM이 연결을 기다리는 주소와 포트 찾기',
-      intro: '서버 안에서 어떤 프로그램이 어느 주소와 포트로 연결을 기다리는지 본다. 모든 주소에서 받는 포트와 이 VM 안에서만 받는 포트를 구분한다.' },
+      intro: '서버 안에서 LISTEN 줄의 수신 주소와 포트를 읽는다. 모든 주소에서 기다리는 포트와 이 VM 안에서만 기다리는 포트를 구분한다.' },
     { id: 'lab-nc', menu: 'nc -vz -w 3', cards: ['nc'], group: '1단계 · 명령 익히기',
       title: '지정한 TCP 포트로 연결해 보기',
       intro: 'Linux 클라이언트에서 TCP 포트로 연결을 시도해 연결 성공, 거절 응답, 응답 없음을 구분한다. VM 안에서 자기 주소를 검사한 결과는 VM 내부에서 실행한 검사로 본다.' },

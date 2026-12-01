@@ -10,6 +10,7 @@
     .pass { color: #176b2c; } .fail { color: #b3261e; font-weight: 600; }
   </style>
   <script src="analyzer.js"></script>
+  <script src="lab-lessons.js"></script>
   <script src="tests/cases.js"></script>
 </head>
 <body>
@@ -21,7 +22,7 @@
   <script>
   (function () {
     function show(texts) {
-      var r = AnalyzerTests.runCases(NetAnalyzer, texts);
+      var r = AnalyzerTests.runCases(NetAnalyzer, texts, LabData);
       var out = document.getElementById('out');
       out.innerHTML = '';
       r.results.forEach(function (x) {
