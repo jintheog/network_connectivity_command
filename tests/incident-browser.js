@@ -47,9 +47,14 @@ async function exercise() {
   const choose = (key,place) => {
     field('place',place); field('test',key); field('why','이 장비에서 해당 응답을 확인한다.');
   };
-  const saveLine = pattern => {
+  const saveLine = (pattern,wrong) => {
     click('read');
     const line = [...find('[data-field=line]').options].find(o=>pattern.test(o.value));
+    if (wrong) {
+      field('line',wrong); click('save');
+      const feedback = find('[role=status]').innerText;
+      assert(feedback.includes(line.value) && feedback.includes('포트 번호'),'오답 근거와 이유 '+feedback);
+    }
     assert(line,'선택할 근거가 없다 '+pattern); field('line',line.value); click('save');
     assert(current().innerText.includes('이번에 수집한 근거'),'저장 실패 '+current().innerText);
   };
@@ -78,7 +83,7 @@ async function exercise() {
     click('begin'); field('mode','0');
     for(const [index,[key,place,line]] of checks.entries()) {
       if(index) click('back');
-      choose(key,place); click('guide'); saveLine(line);
+      choose(key,place); click('guide'); saveLine(line,key==='tcp' ? 'RemotePort : '+(id==='ssh'?22:443) : null);
     }
     compare(expected);
     if(id==='ssh') {
@@ -93,9 +98,16 @@ async function exercise() {
       assert(find('[role=status]').innerText.includes('네 칸'),'미입력 안내');
       click('back'); click('journal'); compare(/인증 방식/);
       assert(!find('.incident-model').innerText.includes('로그인에 성공'),'교체 전 로그인 결과 혼입');
+      click('back'); choose('ssh','win'); click('guide');
+      field('text','ssh tester@10.0.0.18\nLast login: Monday\n[tester@vm ~]$'); saveLine(/tester@vm/);
+      click('back'); choose('ssh','win'); click('guide');
+      field('text',"ssh tester@10.0.0.18\ntester@10.0.0.18's password:"); saveLine(/^\?$/);
+      compare(/최근 시도는 근거 부족/);
+      const next = find('.incident-model h4').nextElementSibling.innerText;
+      assert(/앞선 시도.*로그인에 성공/.test(next) && /최근 시도.*프롬프트 또는 마지막 오류/.test(next),'재검사 후 다음 점검 '+next);
     }
   }
-  return '2-5 → DNS·SSH·HTTPS·경로 추적 → 사건별 고객 기록 비교, 실제 입력 칸의 SSH 로그인 성공 샘플 통과';
+  return '네 시나리오의 고객 기록 비교, TCP 오답 안내 뒤 재시도, SSH 출력 교체와 근거 부족 재검사 통과';
 }
 async function main() {
   const {targetId} = await send('Target.createTarget',{url:'about:blank'});

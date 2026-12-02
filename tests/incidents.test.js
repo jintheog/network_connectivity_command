@@ -95,3 +95,84 @@ test('같은 시나리오의 실제·모의 사건 간 입력과 판정 격리',
   assert.doesNotMatch(host.innerHTML,/Permission denied|모의 인증/);
   select('mode','0'); assert.match(host.innerHTML,/인증 시도가 거절/);
 });
+
+function screen(id) {
+  const context = vm.createContext({NetAnalyzer:require('../analyzer.js')});
+  for (const name of ['lab-lessons','concepts','incidents','troubleshooting']) {
+    vm.runInContext(fs.readFileSync(path.join(__dirname,'..',name+'.js'),'utf8'),context);
+  }
+  const status = {textContent:''};
+  const host = {querySelector:selector => selector==='[role=status]' ? status : null};
+  context.Troubleshooting.open(host,id,{},String);
+  const click = action => host.onclick({target:{closest:()=>({dataset:{action}})}});
+  const select = (field,value) => host.onchange({target:{dataset:{field},value}});
+  const write = (field,value) => host.oninput({target:{dataset:{field},value}});
+  click('begin');
+  return {
+    host,status,click,select,write,
+    inspect(k,place,params,text) {
+      select('place',place); select('test',k); write('why','이번 결과를 확인한다.');
+      for (const [name,value] of Object.entries(params)) write(name,value);
+      click('guide'); write('text',text); click('read');
+    },
+    submit(line) { select('line',line); click('save'); },
+    compare() {
+      click('report');
+      for (let i=0;i<4;i++) host.oninput({target:{dataset:{writing:String(i)},value:'내 기록'}});
+      click('compare');
+      return host.innerHTML.split('<h4>남은 질문과 다음 행동</h4><p>')[1].split('</p>')[0];
+    },
+  };
+}
+for (const [id,k,place,wrong,correct,why] of [
+  ['ssh','tcp','win','RemotePort : 22','TcpTestSucceeded : True',/포트 번호/],
+  ['https','tcp','win','RemotePort : 443','TcpTestSucceeded : False',/포트 번호/],
+  ['dns','dns','vm','Server: 172.16.89.2','Address: 172.16.89.128',/조회/],
+  ['trace','trace','vm','2  * * *','3  203.0.113.8  5 ms  5 ms  6 ms',/마지막 홉/],
+]) test(id+' 오답 안내에 이번 출력의 근거와 이유를 표시하고 재시도를 받는다',()=>{
+  const ui = screen(id), p = I.defaults(id,'example',{});
+  ui.inspect(k,place,p,I.sample(id,k,place,p,0));
+  ui.submit(wrong);
+  assert.ok(ui.status.textContent.includes(correct),ui.status.textContent);
+  assert.match(ui.status.textContent,why);
+  ui.submit(correct);
+  assert.match(ui.host.innerHTML,/이번에 수집한 근거/);
+});
+
+const sshParams = {target:'10.0.0.18',port:'22',user:'tester'};
+const success = 'ssh tester@10.0.0.18\nLast login: Monday\n[tester@vm ~]$';
+const partial = "ssh tester@10.0.0.18\ntester@10.0.0.18's password:";
+test('고객 기록에 같은 SSH 재검사의 이전 성공과 최근 근거 부족을 함께 표시한다',()=>{
+  const ui = screen('ssh');
+  ui.inspect('ssh','win',sshParams,success); ui.submit('[tester@vm ~]$'); ui.click('back');
+  ui.inspect('ssh','win',sshParams,partial); ui.submit("tester@10.0.0.18's password:");
+  assert.doesNotMatch(ui.status.textContent,/Last login: Monday|\[tester@vm/);
+  ui.submit('?');
+  const next = ui.compare();
+  assert.match(next,/앞선 시도.*성공/); assert.match(next,/최근 시도.*근거 부족/);
+  assert.match(next,/PowerShell/); assert.match(next,/프롬프트.*오류/);
+});
+test('다른 SSH 포트의 미확인 결과를 이전 성공의 재검사로 묶지 않는다',()=>{
+  const ui = screen('ssh');
+  ui.inspect('ssh','win',sshParams,success); ui.submit('Last login: Monday'); ui.click('back');
+  ui.inspect('ssh','win',{...sshParams,port:'2222'},partial.replace('ssh tester','ssh -p 2222 tester')); ui.submit('?');
+  const next = ui.compare();
+  assert.match(next,/2222/); assert.match(next,/근거 부족/); assert.doesNotMatch(next,/앞선 시도/);
+});
+test('주소가 여러 개면 실제 조회 응답 어느 줄로도 기록할 수 있다',()=>{
+  const text = 'Server:  10.0.0.1\nAddress: 10.0.0.1#53\nName: example.test\nAddress:    10.0.0.8\nAddress:    10.0.0.9';
+  for (const answer of ['Address:    10.0.0.8','Address:    10.0.0.9']) {
+    const ui = screen('dns');
+    ui.inspect('dns','vm',{target:'example.test'},text); ui.submit('Address: 10.0.0.1#53');
+    assert.ok(ui.status.textContent.includes(answer)); ui.submit(answer);
+    assert.match(ui.host.innerHTML,/이번에 수집한 근거/);
+  }
+});
+test('같은 대상의 VM ping과 Windows ping은 서로 다른 시도다',()=>{
+  const ui = screen('https'), p = I.defaults('https','example',{});
+  const text = I.sample('https','ping','vm',p,0);
+  ui.inspect('ping','vm',p,text); ui.submit(text.split('\n')[1]); ui.click('back');
+  ui.inspect('ping','win',p,'Pinging web.example.test [172.16.89.128] with 32 bytes of data:');
+  ui.submit('?'); const next = ui.compare();
+  assert.match(next,/Windows PC.*근거 부족/); assert.doesNotMatch(next,/앞선 시도/);
+});

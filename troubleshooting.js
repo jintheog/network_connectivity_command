@@ -20,6 +20,21 @@
     else st.records[st.edit] = entry;
     st.edit = null; st.writing = []; st.compared = false; st.phase = 'journal'; st.why = '';
   }
+  function evidenceHint(d) {
+    const reasons = {
+      addr:'장치 줄의 IPv4 주소로 이 VM에 설정된 주소를 확인한다.',
+      dns:'조회에 사용한 서버와 구분하려면 조회한 이름 아래의 반환 주소나 DNS 오류를 읽는다.',
+      ping:'목적지의 응답 여부는 응답을 보낸 주소와 응답 줄, 응답이 없을 때의 통계나 오류에서 읽는다.',
+      tcp:(/^RemotePort\s*:/i.test(d.line) ? '선택한 줄은 검사한 포트 번호를 보여 준다. ' : '')+'TCP 연결 성공 여부는 TcpTestSucceeded 값에서 읽는다.',
+      ss:'Local Address:Port가 점검할 포트인 LISTEN 줄에서 수신 주소를 읽는다. 전체 표에 그 포트가 없으면 표의 제목을 고른다.',
+      ssh:'인증 뒤의 VM 프롬프트나 로그인 기록, 실패한 시도의 오류 줄에서 SSH 시도의 결과를 읽는다.',
+      web:'서버가 돌려준 HTTP 상태 줄이나 요청 중 발생한 curl 오류가 HTTPS 검사의 결과를 보여 준다.',
+      nc:'Ncat이 연결을 맺었는지, 거절이나 시간 초과가 있었는지는 연결 결과 줄에서 읽는다.',
+      trace:'마지막 홉 줄의 주소·응답 시간·별표·도달 불가 표시로 마지막에 관찰한 응답을 판단한다.',
+      route:'목적지 줄의 dev와 via 또는 경로 오류가 VM의 경로 선택 결과를 보여 준다.',
+    };
+    return reasons[d.test]+'\n이번 출력의 근거 줄\n'+d.analysis.lines.join('\n');
+  }
   function open(host,id,env,esc) {
     const s = I.scenarios[id];
     if (!sessions.has(id)) sessions.set(id,{intro:true,mode:'real',cases:new Map()});
@@ -96,6 +111,7 @@
         if (st.compared) { st.compared = false; host.querySelector('.incident-model')?.remove(); }
       } else if (f === 'text') {
         st.draft.text = el.value; st.draft.line = ''; st.draft.analysis = null;
+        notice('');
         host.querySelector('select[data-field=line]')?.closest('section').remove();
       } else if (f === 'why') st.why = el.value;
       else if (Object.hasOwn(st.params,f)) st.params[f] = el.value.trim();
@@ -137,7 +153,7 @@
         const d = st.draft, a = d.analysis;
         if (!a || !d.line) return notice('근거 줄을 선택한다. 증거가 부족하면 근거 부족을 고른다.');
         if (a.uncertain && d.line !== '?') return notice(a.fact+' 근거 부족으로 기록하거나 출력을 다시 옮긴다.');
-        if (!a.uncertain && !a.lines.some(l=>l.trim() === d.line)) return notice('확인하려는 검사 결과를 직접 보여 주는 줄을 다시 고른다.');
+        if (!a.uncertain && !a.lines.some(l=>l.trim() === d.line)) return notice(evidenceHint(d));
         saveRecord(st,{...d,...a,line:a.uncertain ? '근거 부족 · '+a.fact : d.line});
       } else if (act === 'journal') st.phase = 'journal';
       else if (act === 'report') {
@@ -157,7 +173,25 @@
     render();
   }
   function conclusion(id,records) {
-    const last = k => records.filter(r=>r.test===k && !r.uncertain).at(-1);
+    // 배열 순서는 검사 순서다. 출력 교체는 그 자리에 남고 새 검사는 끝에 추가된다.
+    const attempts = new Map();
+    for (const r of records) {
+      const port = ['tcp','ss','ssh','nc','web'].includes(r.test) ? Number(r.p?.port) : null;
+      const key = JSON.stringify([r.test,r.place,r.target?.toLowerCase(),port,
+        r.test === 'ssh' ? r.p?.user : null,r.test === 'web' ? r.p?.path : null]);
+      if (!attempts.has(key)) attempts.set(key,[]);
+      attempts.get(key).push(r);
+    }
+    const pending = [];
+    for (const group of attempts.values()) {
+      const latest = group.at(-1);
+      if (!latest.uncertain) continue;
+      const previous = group.slice(0,-1).findLast(r=>!r.uncertain);
+      const earlier = previous ? '앞선 시도에서 확인한 사실은 다음과 같다. '+previous.fact+' ' : '';
+      pending.push(I.places[latest.place]+' · '+latest.cmd+' — '+earlier+'최근 시도는 근거 부족으로 결과를 판단하기 어렵다. '+latest.next);
+    }
+    if (pending.length) return pending.join('\n');
+    const last = k => records.findLast(r=>r.test===k);
     const login = last('ssh'), web = last('web');
     if (id==='ssh' && login) return login.next;
     if (id==='https' && web) return web.next;

@@ -101,7 +101,9 @@
   }
   function interpret(id,k,place,p,text,whole) {
     const key = tests[k][1];
-    const insufficient = fact => ({fact,lines:[],next:'선택한 장비와 대상, 복사 시작·마지막 줄을 확인하고 다시 붙여 넣는다.', uncertain:true});
+    const insufficient = fact => ({fact,lines:[],next:k === 'ssh'
+      ? 'Windows PowerShell에서 같은 계정·주소·포트로 SSH를 시도하고 명령 줄부터 로그인 뒤 VM 프롬프트 또는 마지막 오류 줄까지 다시 수집한다.'
+      : '선택한 장비와 대상, 복사 시작·마지막 줄을 확인하고 다시 붙여 넣는다.', uncertain:true});
     if (!text.trim()) return insufficient('출력이 비어 있다.');
     if (k === 'web') {
       const line = text.split(/\r?\n/).find(l=>/^HTTP\/\d(?:\.\d)?\s+[2-5]\d\d\b/i.test(l) && !/Connection established/i.test(l)) ||
@@ -119,7 +121,7 @@
         (['ssh','nc','tcp'].includes(k) && portSeen && Number(portSeen) !== Number(p.port)))
       return insufficient('출력의 대상 주소·이름 또는 포트가 선택한 대상과 다르다.');
     let lines = C.answerLines({result:r,key}), fact = r.message, next = follow[k];
-    if (k === 'addr' && e.primary) lines = e.primary;
+    if (k === 'addr') lines = (v.interfaces || []).filter(i=>!i.loopback && i.ipv4.length).map(i=>i.line);
     if (k === 'trace' && v.hops?.length) {
       lines = [v.hops.at(-1).line];
       next = v.complete ? '같은 VM에서 같은 IP의 ping 응답과 비교한다. 별표만으로 끊긴 위치를 정할 수 없다.' : 'VM 프롬프트와 제목부터 마지막 홉까지 대조한 뒤 다시 복사한다.';
@@ -136,6 +138,10 @@
       next = ({answer:'반환 주소가 의도한 서버인지 대조하고 고객이 쓰는 서비스 포트를 확인한다.',nxdomain:'고객이 입력한 이름의 철자와 도메인을 대조한다.',timeout:'VM에서 응답하지 않은 DNS 서버 주소로 ip route get을 실행한다.'})[r.outcome] || '조회한 DNS 서버와 오류 줄을 다시 확인한다.';
     } else if (k === 'ssh') {
       lines = r.outcome === 'connected' ? e.login : e.error;
+      if (r.outcome === 'connected') {
+        lines = lines.filter(l=>l === v.linuxPrompt || /^\s*Last login:/.test(l));
+        fact = 'SSH 로그인에 성공했다. '+fact;
+      }
       if (r.outcome === 'denied') fact = '이 인증 시도가 거절됐다. 원인은 이 줄만으로 특정할 수 없다.';
       next = r.outcome === 'denied' ? 'VM 콘솔에서 사용한 계정과 서버에서 허용한 인증 방식을 확인한다.' : r.outcome === 'connected' ? '이번 시도에서는 로그인에 성공했다. 고객이 실패했던 시점의 대상과 계정을 대조한다.' : 'VMware 콘솔에서 VM 주소와 SSH 포트의 수신 상태를 확인한다.';
     } else if (k === 'tcp') {
@@ -143,15 +149,19 @@
       next = v.tcpTestSucceeded ? (id === 'ssh' ? 'Windows에서 실제 SSH 로그인을 시도해 계정 인증 결과를 확인한다.' : 'Windows에서 같은 HTTPS 주소를 요청해 응답을 확인한다.') : 'VMware 콘솔에서 해당 포트의 수신 주소를 확인한다.';
     } else if (k === 'nc') {
       if (!v.port || !v.target) return insufficient('실행한 nc 명령 줄부터 마지막 Ncat 결과 줄까지 함께 옮긴다.');
-      lines = e.outcome;
+      lines = (e.outcome || []).filter(l=>!/^Ncat: \d+ bytes sent/.test(l.trim()));
     } else if (k === 'ping') {
       lines = v.destinationReplies > 0 ? e.destinationReplies : [...(e.stats || []),...(e.error || []),...(e.notFromDestination || [])];
       next = ({dns:'IP의 ICMP 결과를 확인했다. VM에서 고객의 이름을 DNS 서버에 조회한다.',ssh:'Windows의 TCP 연결과 SSH 계정 로그인은 각각 어떤 검사로 확인할까?',https:'같은 웹 서버의 TCP 포트와 HTTPS 응답을 Windows에서 확인한다.',trace:'VM에서 같은 IP로 경로를 추적해 어느 홉이 응답하는지 본다.'})[id];
     }
-    if (!lines?.length) lines = Object.values(e).flat();
+    lines = lines || [];
     if (dnsText) lines = lines.map(dnsText.restore);
-    if (!lines.length) return insufficient(r.message);
-    return {fact,lines:[...new Set(lines)],next};
+    // 분석기는 공백을 정규화한다. 선택지와 인용에는 붙여 넣은 줄 자체를 쓴다.
+    const normalize = l => l.trim().replace(/\u00a0/g,' ');
+    const accepted = new Set(lines.map(normalize));
+    const originals = text.split(/\r?\n/).filter(l=>accepted.has(normalize(l)));
+    if (!originals.length) return insufficient(r.message);
+    return {fact,lines:[...new Set(originals)],next};
   }
   root.Incidents = {places,scenarios,tests,allowed,defaults,command,guide,sample,interpret};
 })(typeof self !== 'undefined' ? self : this);
