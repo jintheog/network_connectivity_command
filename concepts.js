@@ -31,6 +31,14 @@
     'setup-ssh': 'Windows PowerShell에서 실제 VM 계정으로 SSH 로그인을 시도하고 인증 뒤 VM 프롬프트가 나오는지 확인한다. Windows에서 같은 VM의 TCP 22번에 연결했다면 그 포트까지의 연결은 확인한 것이다. 계정 인증 결과는 별도 근거가 필요하다.',
   };
   const fields = ['남은 출력에서 확인한 사실', '근거가 된 원문 줄', '아직 판단할 수 없는 점', '다음에 어느 장비에서 무엇을 할지'];
+  function writingFields(labels, values, esc) {
+    return labels.map((label,i) => '<label>'+esc(label)+'<textarea data-writing="'+i+'" rows="2">'+esc(values[i] || '')+'</textarea></label>').join('');
+  }
+  function sourceLabel(source, esc) { return '<p class="source">' + esc(source) + '</p>'; }
+  function lineOptions(text, selected, esc) {
+    const lines = [...new Set(text.split(/\r?\n/).map(l => l.trim()).filter(Boolean))];
+    return lines.map(l => '<option value="'+esc(l)+'"'+(selected === l ? ' selected' : '')+'>'+esc(l)+'</option>').join('');
+  }
   const variants = {
     nslookup: ['정상 조회', 'NXDOMAIN', '시간 초과'], 'route-get': ['외부 목적지', '같은 네트워크'],
     traceroute: ['게이트웨이', '외부 목적지', '목적지 도달'], ping: ['게이트웨이', '외부 목적지', 'Windows 주소'],
@@ -132,7 +140,7 @@
         '<label>자료 선택 <select data-source="' + k + '">' + [['previous','앞 카드 기록'],['paste','실제 출력 붙여넣기'],['example','예시 출력으로 연습']].map(([v,l]) => '<option value="' + v + '"' + ((ch.mode || 'previous') === v ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label> ' +
         (ch.mode === 'example' && labels.length > 1 ? '<label>비교할 예시 <select data-index="' + k + '">' + labels.map((l,i) => '<option value="' + i + '"' + (index(k) === i ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label>' : '') +
         (ch.mode === 'paste' ? '<label>터미널 출력 원문<textarea data-paste="' + k + '" rows="3">' + esc(ch.draft ?? ch.text ?? '') + '</textarea></label><button class="minor" data-apply="' + k + '">출력 반영</button>' : '') +
-        '<p class="source">' + esc(data.manual || data.text ? data.source : '원문 없음') + '</p>' +
+        sourceLabel(data.manual || data.text ? data.source : '원문 없음', esc) +
         (data.text ? '<pre>' + esc(data.text) + '</pre>' : '<p>' + esc(data.manual || '앞 카드의 원문이 없다. 자료 선택에서 실제 출력을 붙여 넣거나 예시를 고른다.') + '</p>') +
         (data.result && !['ok','fail'].includes(data.result.status) ? '<p>' + esc(data.result.statusLabel + ' · ' + (data.result.recopy || '원문과 대상 명령을 다시 확인한다.')) + '</p>' : '') + '</section>';
     }
@@ -162,13 +170,12 @@
       if (st.signature !== signature) reset();
       st.signature = signature;
       const primary = records.find(r => r.key === page.questionKey);
-      const lines = primary ? [...new Set(primary.text.split(/\r?\n/).map(l => l.trim()).filter(Boolean))] : [];
       const instruction = final ? '결과 하나를 가린다. 보이는 자료로 확인한 사실과 가린 결과를 확인할 다음 행동을 자기 말로 기록한다.' : page.question;
       host.innerHTML = '<div class="card"><p class="ask">' + esc(instruction) + '</p><p>실행 장비는 원래 카드의 실습 조건이다. 각 출력은 서로 다른 검사 기록이다.</p>' +
         (final ? '<label>가릴 결과 <select data-hidden>' + page.sources.map(k => '<option value="' + k + '"' + (k === st.hidden ? ' selected' : '') + '>' + names[k] + '</option>').join('') + '</select></label> ' : '') +
         (records.some(r => !r.text.trim() && !r.manual) ? '<button class="minor" data-examples>빈 자료를 예시 출력으로 채우기</button>' : '') + '<div class="concept-grid">' + keys.map(panel).join('') + '</div>' +
-        '<form class="concept-answer">' + (final ? fields.map((l,i) => '<label>' + l + '<textarea data-writing="' + i + '" rows="2">' + esc(st.writing[i] || '') + '</textarea></label>').join('') :
-        '<label>' + esc(page.question) + '<select data-line><option value="">근거 줄 선택</option>' + lines.map(l => '<option value="' + esc(l) + '"' + (l === st.line ? ' selected' : '') + '>' + esc(l) + '</option>').join('') + '<option value="근거 부족"' + (st.line === '근거 부족' ? ' selected' : '') + '>이 출력으로는 판단하기 어렵다</option></select></label>') +
+        '<form class="concept-answer">' + (final ? writingFields(fields, st.writing, esc) :
+        '<label>' + esc(page.question) + '<select data-line><option value="">근거 줄 선택</option>' + lineOptions(primary.text, st.line, esc) + '<option value="근거 부족"' + (st.line === '근거 부족' ? ' selected' : '') + '>이 출력으로는 판단하기 어렵다</option></select></label>') +
         '<button class="primary">' + (final ? '내 기록과 비교' : '해설 확인') + '</button></form><div class="concept-feedback">' + feedback(records) + '</div></div>';
     }
     host.onchange = e => {
@@ -204,5 +211,5 @@
     };
     render();
   }
-  root.LabConcepts = { pages, open, record, direction, answerLines, judge, summary, next };
+  root.LabConcepts = { pages, open, record, direction, answerLines, judge, summary, next, writingFields, sourceLabel, lineOptions };
 })(typeof self !== 'undefined' ? self : this);

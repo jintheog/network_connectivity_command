@@ -116,3 +116,8 @@ p.why{margin:4px 0 10px}
 .concept-work .source { color:#235e4d; margin:8px 0; }
 .concept-answer { margin:18px 0; }
 .concept-feedback h4 { margin:16px 0 4px; }
+.incident-work .source { color:#235e4d; font-weight:600; }
+.incident-work .minor { margin:4px 6px 8px 0; }
+.incident-work input[type=checkbox] { display:inline-block; width:auto; margin-right:6px; }
+.incident-work pre { padding:10px 14px; margin:8px 0; background:#f0f5f3; border-radius:6px; }
+.incident-work [role=status]:not(:empty) { padding:10px; background:#fff4e3; }
