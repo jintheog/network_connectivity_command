@@ -35,6 +35,13 @@
     };
     return reasons[d.test]+'\n이번 출력의 근거 줄\n'+d.analysis.lines.join('\n');
   }
+  function evidenceFeedback(d) {
+    const a = d.analysis;
+    if (!a || !d.line) return '근거 줄을 선택한다. 증거가 부족하면 근거 부족을 고른다.';
+    if (a.uncertain && d.line !== '?') return a.fact+' 근거 부족으로 기록하거나 출력을 다시 옮긴다.';
+    if (!a.uncertain && !a.lines.some(l=>l.trim() === d.line)) return evidenceHint(d);
+    return '';
+  }
   function open(host,id,env,esc) {
     const s = I.scenarios[id];
     if (!sessions.has(id)) sessions.set(id,{intro:true,mode:'real',cases:new Map()});
@@ -151,9 +158,8 @@
         d.analysis = I.interpret(id,d.test,d.place,d.p,d.text,d.whole);
       } else if (act === 'save') {
         const d = st.draft, a = d.analysis;
-        if (!a || !d.line) return notice('근거 줄을 선택한다. 증거가 부족하면 근거 부족을 고른다.');
-        if (a.uncertain && d.line !== '?') return notice(a.fact+' 근거 부족으로 기록하거나 출력을 다시 옮긴다.');
-        if (!a.uncertain && !a.lines.some(l=>l.trim() === d.line)) return notice(evidenceHint(d));
+        const message = evidenceFeedback(d);
+        if (message) return notice(message);
         saveRecord(st,{...d,...a,line:a.uncertain ? '근거 부족 · '+a.fact : d.line});
       } else if (act === 'journal') st.phase = 'journal';
       else if (act === 'report') {
@@ -199,5 +205,5 @@
     const primary = last(({dns:'dns',ssh:'tcp',https:'tcp',trace:'trace'})[id]);
     return (primary || records.at(-1)).next;
   }
-  root.Troubleshooting = {open, newCase, saveRecord, conclusion};
+  root.Troubleshooting = {open, newCase, saveRecord, conclusion, evidenceFeedback};
 })(typeof self !== 'undefined' ? self : this);
