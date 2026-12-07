@@ -1,0 +1,45 @@
+name: Publish GHCR images
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    name: Publish ${{ matrix.image }} image
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - image: frontend
+            context: .
+            dockerfile: frontend/Dockerfile
+          - image: backend
+            context: backend
+            dockerfile: backend/Dockerfile
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Build and publish image
+        shell: bash
+        env:
+          IMAGE: ${{ matrix.image }}
+          BUILD_CONTEXT: ${{ matrix.context }}
+          DOCKERFILE: ${{ matrix.dockerfile }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          revision=$(git rev-parse HEAD)
+          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/network-learning-${IMAGE}:${revision}"
+          docker build -f "$DOCKERFILE" -t "$image" \
+            --label "org.opencontainers.image.source=${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}" \
+            --label "org.opencontainers.image.revision=${revision}" \
+            "$BUILD_CONTEXT"
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$image"
