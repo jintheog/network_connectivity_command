@@ -1,0 +1,293 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #f6f7f2;
+  color: #182f2b;
+  font:
+    17px/1.72 'Malgun Gothic',
+    system-ui,
+    sans-serif;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+button {
+  border: 1px solid #adc3b8;
+  border-radius: 7px;
+  background: white;
+  color: #154a3e;
+  padding: 0.48rem 0.88rem;
+  cursor: pointer;
+}
+button:hover {
+  background: #e6f1e9;
+}
+button:disabled {
+  opacity: 0.6;
+}
+header {
+  background: #183d35;
+  color: #fff;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px max(4vw, 20px);
+  gap: 12px;
+}
+.brand {
+  font-weight: 750;
+  letter-spacing: -0.035em;
+}
+.brand span {
+  font-size: 24px;
+  color: #9ddab9;
+}
+nav {
+  display: flex;
+  gap: 8px;
+}
+nav button {
+  color: white;
+  background: transparent;
+  border-color: transparent;
+}
+nav button[aria-current],
+nav button:hover {
+  background: #2c574c;
+}
+main {
+  max-width: 1140px;
+  margin: 48px auto;
+  display: grid;
+  grid-template-columns: 215px minmax(0, 1fr);
+  gap: 35px;
+  padding: 0 26px;
+}
+aside {
+  align-self: start;
+  position: sticky;
+  top: 28px;
+}
+h1,
+h2,
+h3 {
+  line-height: 1.35;
+  letter-spacing: -0.04em;
+}
+h1 {
+  font-size: clamp(29px, 3vw, 42px);
+  margin: 12px 0 28px;
+}
+h2 {
+  margin: 4px 0 24px;
+}
+h3 {
+  font-size: 21px;
+  margin: 24px 0 8px;
+}
+.eyebrow,
+.meta,
+.location {
+  color: #346448;
+  font-weight: 700;
+}
+.eyebrow,
+.meta {
+  font-size: 14px;
+}
+.meta {
+  display: flex;
+  justify-content: space-between;
+  border-bottom: 1px solid #d8e0d7;
+  padding-bottom: 12px;
+}
+ol {
+  padding: 0;
+  list-style: none;
+}
+li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #4c6257;
+  padding: 8px;
+}
+li span {
+  font: 14px monospace;
+}
+li[aria-current] {
+  background: #dfecdf;
+  border-radius: 5px;
+  color: #154632;
+  font-weight: 700;
+}
+article {
+  min-width: 0;
+  background: white;
+  border: 1px solid #d8e0d7;
+  border-radius: 14px;
+  padding: clamp(18px, 4vw, 44px);
+}
+fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+p {
+  max-width: 62ch;
+  margin: 8px 0 17px;
+}
+blockquote {
+  font-size: 23px;
+  margin: 0 0 28px;
+  padding: 20px 22px;
+  background: #edf4eb;
+  border-left: 4px solid #46805f;
+}
+.primary {
+  background: #215b45;
+  color: white;
+  border-color: #215b45;
+}
+.primary:hover {
+  background: #174831;
+}
+label {
+  display: block;
+  font-weight: 650;
+  margin: 12px 0;
+}
+input:not([type='checkbox']):not([type='radio']),
+textarea,
+select {
+  width: 100%;
+  min-width: 0;
+  margin: 4px 0;
+  padding: 9px;
+  border: 1px solid #a9b9b0;
+  border-radius: 6px;
+  background: white;
+  color: inherit;
+}
+textarea {
+  display: block;
+  resize: vertical;
+}
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 15px;
+}
+.command,
+.terminal,
+.lines {
+  background: #18302c !important;
+  color: #eef8ef !important;
+  border-radius: 7px;
+  padding: 12px;
+}
+.command {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  justify-content: space-between;
+}
+.command code {
+  overflow: auto;
+  white-space: pre;
+}
+.command button {
+  flex: none;
+}
+.lines {
+  overflow: auto;
+  margin: 10px 0 16px;
+}
+.lines label {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  margin: 0;
+  padding: 7px;
+  width: max-content;
+  min-width: 100%;
+}
+.lines label:has(:checked) {
+  background: #365748;
+}
+.lines code {
+  white-space: pre;
+}
+code,
+pre,
+.terminal {
+  font:
+    15px/1.65 Consolas,
+    monospace;
+}
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 6px 0;
+}
+.notice,
+.attempt,
+.entry {
+  background: #f0f5ee;
+  border-radius: 7px;
+  padding: 14px;
+  margin: 14px 0;
+}
+.attempt pre {
+  color: #255341;
+}
+.notice {
+  border-left: 4px solid #548763;
+}
+footer {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  border-top: 1px solid #dde4dc;
+  margin: 25px 0 0;
+  padding-top: 18px;
+}
+small {
+  color: #4c6257;
+}
+:focus-visible {
+  outline: 3px solid #ba791a;
+  outline-offset: 2px;
+}
+@media (max-width: 800px) {
+  main {
+    display: block;
+    margin: 20px auto;
+    padding: 0 12px;
+  }
+  aside {
+    display: none;
+  }
+  .pair {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  header {
+    flex-wrap: wrap;
+    padding: 10px 15px;
+  }
+  nav button {
+    padding: 4px 9px;
+  }
+  article {
+    padding: 20px 16px;
+  }
+}

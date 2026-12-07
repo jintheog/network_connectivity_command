@@ -1,0 +1,15 @@
+**
+!frontend/
+!frontend/index.html
+!frontend/package.json
+!frontend/package-lock.json
+!frontend/tsconfig.json
+!frontend/vite.config.ts
+!frontend/nginx.conf
+!frontend/src/
+!frontend/src/**
+!analyzer.js
+!lab-lessons.js
+!concepts.js
+!incidents.js
+!troubleshooting.js

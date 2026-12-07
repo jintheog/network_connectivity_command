@@ -1,0 +1,24 @@
+name: Docker image build
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - image: frontend
+            context: .
+            dockerfile: frontend/Dockerfile
+          - image: backend
+            context: backend
+            dockerfile: backend/Dockerfile
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: docker build -f "${{ matrix.dockerfile }}" -t "network-learning-${{ matrix.image }}:pr" "${{ matrix.context }}"

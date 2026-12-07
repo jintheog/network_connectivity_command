@@ -1,0 +1,10 @@
+.env
+.runtime/
+node_modules/
+frontend/dist/
+backend/.gradle/
+backend/build/
+*.mv.db
+*.trace.db
+*.log
+local-output/

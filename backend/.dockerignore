@@ -1,0 +1,10 @@
+**
+!build.gradle
+!settings.gradle
+!gradle.properties
+!gradlew
+!gradle/
+!gradle/**
+!src/
+!src/main/
+!src/main/**
