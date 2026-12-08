@@ -129,7 +129,7 @@
     } else if (k === 'ss' && v.listeners) {
       const port = A.ssPort(r,p.port);
       lines = port.lines;
-      if (port.state === 'listening') fact = '붙인 LISTEN 줄에서 '+port.addresses.join(', ')+' 수신 대기를 확인했다. '+(port.scope === 'loopback' ? '127.0.0.1 또는 ::1은 VM 자기 주소다.' : '0.0.0.0은 이 VM의 모든 IPv4 주소를 뜻한다.');
+      if (port.state === 'listening') fact = port.reason;
       else if (whole && port.state === 'not-listening') fact = port.reason;
       else return insufficient('붙인 범위에서는 해당 포트의 수신 여부를 확정하기 어렵다. 전체 표를 확인한다.');
     } else if (!['ok','fail'].includes(r.status)) return insufficient(r.message+' '+(r.recopy || ''));

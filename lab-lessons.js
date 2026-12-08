@@ -1119,7 +1119,7 @@
 
   // ----- 1-7 ss -lnt -----
   const SAMPLE_SS = 'State  Recv-Q Send-Q Local Address:Port Peer Address:Port\nLISTEN 0      128          0.0.0.0:22        0.0.0.0:*\nLISTEN 0      4096       127.0.0.1:631       0.0.0.0:*\nLISTEN 0      128             [::]:22           [::]:*\nLISTEN 0      4096           [::1]:631          [::]:*\nLISTEN 0      4096               *:9090            *:*';
-  const SS_SCOPE = ['모든 주소에서 연결을 기다린다 (다른 PC에서 연결되는지는 별도로 검사한다)', '이 VM 안에서만 받는다 (127.0.0.1 또는 [::1])', '이 출력에 22번이 없다', '지정된 VM 주소에서 연결을 기다린다'];
+  const SS_SCOPE = ['특정 주소 하나로 제한하지 않는 수신 주소가 있다 (0.0.0.0, [::], *)', '이 VM 안에서만 받는다 (127.0.0.1 또는 [::1])', '이 출력에 22번이 없다', '지정된 VM 주소에서 연결을 기다린다'];
   const ssLoopOnly = res => res.values.ports.filter(p => { const s = analyzer().ssPort(res, p); return s.state === 'listening' && s.scope === 'loopback'; });
   CARDS['ss'] = {
     no: '1-7',
@@ -1169,7 +1169,7 @@
       '<code>Local Address:Port</code>가 이 VM에서 기다리는 주소와 포트다. 마지막 콜론(:) 뒤가 포트 번호다. <code>Peer Address:Port</code>는 연결해 올 상대인데, 아직 정해지지 않아 <code>*</code>로 나온다.',
       '<code>0.0.0.0:22</code>: 0.0.0.0은 이 VM의 모든 IPv4 주소라는 뜻이다. 예시에서는 22번 포트가 모든 IPv4 주소에서 연결을 기다린다. SSH가 보통 22번을 쓰지만 이 표에는 프로그램 이름이 나오지 않는다.',
       '<code>127.0.0.1:631</code>: 127.0.0.1은 이 VM 자기 자신을 가리키는 주소(loopback)다. 이 포트는 이 VM 안에서 온 연결만 받고, 다른 PC의 연결은 받지 않는다. 631은 인쇄 서비스(CUPS)가 쓰는 포트다.',
-      '<code>[::]:22</code>와 <code>[::1]:631</code>: 대괄호 안은 IPv6 주소다. <code>[::]</code>는 모든 IPv6 주소, <code>[::1]</code>은 IPv6의 자기 자신 주소다. 앞의 두 줄과 같은 내용을 IPv6로도 기다린다는 뜻이다.',
+      '<code>[::]:22</code>와 <code>[::1]:631</code>: 대괄호 안은 IPv6 주소다. <code>[::]</code>는 모든 IPv6 주소, <code>[::1]</code>은 IPv6의 자기 자신 주소다. <code>[::]:22</code> 한 줄만으로 IPv4 연결도 받을 수 있는지는 알 수 없다.',
       '<code>*:9090</code>: <code>*</code>는 특정 주소 하나에 한정하지 않고 기다린다는 뜻이다. 9090은 0-4에서 SSH로 접속했을 때 <code>Web console: https://...:9090/</code>으로 안내된 웹 관리 화면(Cockpit)의 포트다.',
     ],
     questions: [
@@ -1202,8 +1202,7 @@
     const show = s.state === 'not-listening' ? SS_SCOPE[2] : { loopback: SS_SCOPE[1], all: SS_SCOPE[0], specific: SS_SCOPE[3] }[s.scope];
     return {
       type: 'choice', accept: [show], show, lines: s.lines,
-      explain: s.reason + (s.scope === 'all' ? ' 0.0.0.0은 VM의 모든 IPv4 주소, [::]는 모든 IPv6 주소를 가리킨다.' : '') +
-        ' Windows PC에서 VM의 22번 포트에 연결되는지는 1-9에서 Test-NetConnection으로 검사한다.',
+      explain: s.reason + ' Windows PC에서 VM의 22번 포트에 연결되는지는 1-9에서 Test-NetConnection으로 검사한다.',
     };
   };
   RULES['ss.loop'] = res => {
@@ -1212,7 +1211,7 @@
     return {
       type: 'set', accept: loop.length ? [loop.join(',')] : ['없음', '없다', 'none', '-'], show: loop.length ? loop.join(', ') : '없음',
       lines: loop.length ? [].concat.apply([], loop.map(p => analyzer().ssPort(res, p).lines)) : res.values.listeners.map(x => x.line),
-      explain: loop.length ? '127.0.0.1이나 [::1]은 이 VM 자기 자신의 주소다. 이 주소로만 기다리는 포트는 이 VM 안에서 온 연결만 받는다. 같은 포트를 0.0.0.0이나 *로도 기다리면 여기에 넣지 않는다.'
+      explain: loop.length ? '127.0.0.1이나 [::1]은 이 VM 자기 자신의 주소다. 이 주소로만 기다리는 포트는 이 VM 안에서 온 연결만 받는다. 같은 포트에 루프백 이외의 수신 주소가 있으면 여기에 넣지 않는다.'
         : '이 목록에서 자기 자신을 가리키는 주소로만 기다리는 포트는 없다.',
     };
   };

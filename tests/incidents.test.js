@@ -44,6 +44,46 @@ test('SSH 모의 사건의 독립적인 세 근거',()=>{
   assert.match(T.conclusion('ssh',records),/인증 방식/);
   assert.doesNotMatch(records[2].fact,/비밀번호가 틀/);
 });
+const listen22 = [
+  ['127.0.0.1:22', '이 VM 내부의 루프백 주소'],
+  ['[::1]:22', '이 VM 내부의 루프백 주소'],
+  ['192.168.10.130:22', '지정된 로컬 주소'],
+  ['[2001:db8::10]:22', '지정된 로컬 주소'],
+  ['0.0.0.0:22', '모든 IPv4 주소'],
+  ['[::]:22', '모든 IPv6 주소'],
+  ['*:22', '특정 로컬 주소 하나로 제한하지 않고'],
+];
+function readListeners(addresses) {
+  const rows = addresses.map(address => 'LISTEN 0 128 ' + address + ' 0.0.0.0:*');
+  const text = ['State Recv-Q Send-Q Local Address:Port Peer Address:Port', ...rows].join('\n');
+  return { rows, text, result: reading('ssh','ss','vm',0,text) };
+}
+for (const [address, meaning] of listen22) test('SSH 수신 주소별 해설 ' + address,()=>{
+  const { rows, text, result } = readListeners([address]);
+  assert.deepEqual([...result.lines], rows);
+  assert.ok(result.fact.includes(address) && result.fact.includes(meaning), result.fact);
+  assert.match(result.fact,/서버의 수신 대기 상태.*클라이언트에서 실제 접속 대상 IP와 포트로 따로 검사/);
+  if (address !== '0.0.0.0:22') assert.doesNotMatch(result.fact,/모든 IPv4 주소|0\.0\.0\.0/);
+  if (address === '[::]:22') assert.match(result.fact,/이 줄만으로 IPv4 연결.*알 수 없다/);
+  const legacy = app.LabData.RULES['ss.scope22'](app.NetAnalyzer.analyze(text));
+  assert.ok(legacy.explain.startsWith(result.fact));
+});
+test('같은 포트의 혼합 수신 주소를 각각 설명하고 다른 포트는 제외한다',()=>{
+  const addresses = listen22.slice(0, 6).map(([address]) => address);
+  const { rows, text, result } = readListeners([...addresses, '127.0.0.1:631']);
+  assert.deepEqual([...result.lines], rows.slice(0, -1));
+  assert.doesNotMatch(result.fact, /:631/);
+  for (const [address, meaning] of listen22.slice(0, 6)) {
+    const sentence = result.fact.split('. ').find(part => part.startsWith(address + ' '));
+    assert.ok(sentence?.includes(meaning), result.fact);
+  }
+  const analyzed = app.NetAnalyzer.analyze(text);
+  assert.ok(app.LabData.RULES['ss.scope22'](analyzed).explain.startsWith(result.fact));
+  assert.equal(app.LabData.RULES['ss.loop'](analyzed).show, '631');
+  const tcp = reading('ssh','tcp','win',0,'RemoteAddress : 192.168.10.130\nRemotePort : 22\nTcpTestSucceeded : False',{target:'192.168.10.130'});
+  assert.match(tcp.fact,/연결하지 못/);
+  assert.doesNotMatch(tcp.fact,/수신 대기/);
+});
 test('SSH 실제 입력과 출력 교체 후 모범 기록 갱신',()=>{
   const st = T.newCase('ssh','real',{});
   T.saveRecord(st,{test:'ssh',...reading('ssh','ssh','win')});

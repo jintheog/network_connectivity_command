@@ -695,6 +695,15 @@
     if (isLoopback(addr)) return 'loopback';
     return 'specific';
   }
+  function describeSsListener({ local, address, scope }) {
+    let meaning;
+    if (scope === 'loopback') meaning = '이 VM 내부의 루프백 주소에서만 연결을 기다린다.';
+    else if (address === '0.0.0.0') meaning = '이 VM의 모든 IPv4 주소에서 연결을 기다린다.';
+    else if (address === '::') meaning = '이 VM의 모든 IPv6 주소에서 연결을 기다린다. 이 줄만으로 IPv4 연결도 받을 수 있는지는 알 수 없다.';
+    else if (address === '*') meaning = '특정 로컬 주소 하나로 제한하지 않고 연결을 기다린다.';
+    else meaning = '이 VM의 지정된 로컬 주소에서 연결을 기다린다.';
+    return local + ' 항목은 ' + meaning;
+  }
   function parseSs(lines) {
     const r = newRes();
     const listeners = [];
@@ -723,7 +732,7 @@
       r.message = '마지막 줄이 LISTEN 줄 형식이 아니다. 뒷부분이 잘렸을 수 있으므로 목록에 없는 포트를 "수신하지 않는다"고 단정하지 않는다.';
     } else {
       r.outcome = listening.length ? 'listening' : 'none';
-      r.message = listening.length ? 'VM에서 TCP 연결을 기다리는 수신 주소와 포트는 ' + listening.map(l => l.local).join(', ') + '이다. Windows PC에서 실제로 연결되는지는 1-9에서 검사한다.' : '이 출력에는 TCP 연결을 기다리는 LISTEN 줄이 없다.';
+      r.message = listening.length ? listening.map(describeSsListener).join(' ') + ' Windows PC에서 실제로 TCP 연결에 성공했는지는 1-9에서 따로 검사한다.' : '이 출력에는 TCP 연결을 기다리는 LISTEN 줄이 없다.';
     }
     return r;
   }
@@ -741,9 +750,7 @@
         addresses: hits.map(h => h.local),
         listeners: hits,
         lines: hits.map(h => h.line),
-        reason: hits.every(h => h.scope === 'loopback')
-          ? port + '번은 ' + hits.map(h => h.local).join(', ') + '에서만 기다린다. 자기 자신(loopback)에서 온 연결만 받고, 외부 PC의 연결은 받지 않는다.'
-          : port + '번을 ' + hits.map(h => h.local).join(', ') + '에서 기다린다.',
+        reason: hits.map(describeSsListener).join(' ') + ' 이 표는 서버의 수신 대기 상태를 보여 준다. TCP 연결 성공 여부는 클라이언트에서 실제 접속 대상 IP와 포트로 따로 검사한다.',
       };
     }
     if (res.status !== 'ok') return { state: 'unknown', reason: '출력 일부가 빠졌을 수 있어 ' + port + '번이 없다고 단정하지 않는다. ' + KINDS.ss.recopy, lines: [] };
