@@ -64,6 +64,15 @@ React → PracticeController → PracticeService → PracticeRepository → MySQ
 - frontend에서 `npm.cmd run build`로 타입과 빌드를 확인한다. 앱을 시작한 뒤 `node tests/conflict.mjs`로 두 창의 충돌을 검사한다.
 - frontend에서 `node tests/windows-flow.mjs prepare`를 실행하고 앱을 종료·재시작한 뒤 `node tests/windows-flow.mjs restore`를 실행한다. Edge에서 별도의 샘플 기록을 만들고 복원 후 해당 기록을 삭제한다.
 
+### GHCR 이미지
+
+`main`에 push하면 두 이미지가 GitHub Container Registry에 게시된다. `<전체-SHA>`는 워크플로가 체크아웃해 빌드한 커밋의 40자리 SHA다.
+
+- 프론트엔드 `ghcr.io/jintheog/network-learning-frontend:<전체-SHA>`
+- 백엔드 `ghcr.io/jintheog/network-learning-backend:<전체-SHA>`
+
+GitHub의 **Actions → Publish GHCR images**에서 해당 `main` 커밋의 실행을 열어 두 게시 작업이 성공했는지 확인한다. 저장소 사이드바의 **Packages**에서 두 패키지를 열어 버전 목록에 같은 전체 SHA 태그가 있는지 확인한다.
+
 ### 기존 H2 기록
 
 기존 `%USERPROFILE%\network-learning\records.mv.db` 파일을 보존한다. MySQL 앱은 이 파일을 읽거나 자동 이전하지 않는다. 이전이 필요하면 이전 앱을 종료한 뒤 파일을 복사해 백업하고 사본에서 id·version·modified·progress를 내보낸다. 별도 MySQL DB에 가져온 뒤 건수, UUID, 버전, 수정 시각, 한글·줄바꿈·검사 순서를 대조하고 화면에서 열어 본다. 일반 신규 저장 API는 버전 1로 시작하므로 과거 버전을 보존하는 이전에는 별도 가져오기 절차가 필요하다.
