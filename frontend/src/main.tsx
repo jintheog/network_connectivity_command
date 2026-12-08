@@ -166,10 +166,13 @@ function App() {
   function read() {
     if (!g.text.trim())
       return setFeedback('출력 또는 오류 줄을 먼저 붙여 넣는다.')
+    const analysis = inspectOutput()
+    if (analysis.mismatch)
+      return setFeedback(grading.evidenceFeedback({ test: g.test, line: '', analysis }))
     change({ phase: 3 })
   }
-  function accept() {
-    const analysis = course.interpret(
+  function inspectOutput() {
+    return course.interpret(
       'ssh',
       g.test,
       g.place,
@@ -177,6 +180,9 @@ function App() {
       g.text,
       g.whole,
     )
+  }
+  function accept() {
+    const analysis = inspectOutput()
     const message = grading.evidenceFeedback({
       test: g.test,
       line: g.line,

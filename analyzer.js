@@ -90,6 +90,7 @@
   ];
   const BARE_COMMAND = /^(?:sudo\s+)?(?:ip|nslookup|ping|ss|nc|ncat|traceroute|cat|ssh|dig|tracert|ipconfig|dnf|yum)(?:\s|$)|^(?:Test-NetConnection|tnc)(?:\s|$)/i;
   const BARE_COMMAND_CS = /^(?:sudo\s+)?(?:ip|nslookup|ping|ss|nc|ncat|traceroute|cat|ssh|dig|tracert|ipconfig|dnf|yum)(?:\s|$)/;
+  const SESSION_COMMAND = /^(?:(?:sudo\s+)?ssh(?:\.exe)?|curl(?:\.exe)?)(?:\s+(?!\s*:)|$)/i;
   const LINUX_PROMPT = /^\s*(?:\[[^\]\s]+@[^\]]+\][$#]|[\w.-]+@[\w.-]+:[^\s$#]*[$#])/;
 
   function splitLines(text) {
@@ -120,6 +121,11 @@
         removed.push(raw);
         if (p.command) segs.push({ command: p.command, lines: [], promptLines: [raw] });
         else segs[segs.length - 1].promptLines.push(raw);
+        return;
+      }
+      if (SESSION_COMMAND.test(raw.trim())) {
+        removed.push(raw);
+        segs.push({ command: raw.trim(), lines: [], promptLines: [] });
         return;
       }
       if (raw.trim() === '^C') { segs[segs.length - 1].interrupted = true; removed.push(raw); return; }
@@ -205,8 +211,11 @@
     } else if (tool === 'dnf' || tool === 'yum') {
       const { pos } = positional(args, ['setopt', 'repo', 'enablerepo', 'disablerepo', 'releasever']);
       info.kind = 'dnf'; info.action = pos[0] || null; info.packages = pos.slice(1);
-    } else if (low === 'ssh') {
-      const { pos, opts } = positional(args, ['p', 'l', 'i', 'o', 'F', 'J', 'b', 'c', 'm', 'E']);
+    } else if (low === 'ssh' || low === 'ssh.exe') {
+      const sshArgs = cmd.trim().match(/[^\s"']+|"[^"]*"|'[^']*'/g).slice(sudo ? 2 : 1)
+        .map(a => a.replace(/^(['"])(.*)\1$/, '$2'))
+        .flatMap(a => /^-[pl]\S+/.test(a) ? [a.slice(0, 2), a.slice(2)] : [a]);
+      const { pos, opts } = positional(sshArgs, ['p', 'l', 'i', 'o', 'F', 'J', 'b', 'c', 'm', 'E']);
       const m = /^(?:([^@\s]+)@)?(\S+)$/.exec(pos[0] || '');
       info.kind = 'ssh'; info.user = m ? m[1] || opts.l || null : null; info.host = m ? m[2] : null; info.port = opts.p || null;
     }
@@ -695,6 +704,15 @@
     if (isLoopback(addr)) return 'loopback';
     return 'specific';
   }
+  function describeSsListener({ local, address, scope }) {
+    let meaning;
+    if (scope === 'loopback') meaning = '이 VM 내부의 루프백 주소에서만 연결을 기다린다.';
+    else if (address === '0.0.0.0') meaning = '이 VM의 모든 IPv4 주소에서 연결을 기다린다.';
+    else if (address === '::') meaning = '이 VM의 모든 IPv6 주소에서 연결을 기다린다. 이 줄만으로 IPv4 연결도 받을 수 있는지는 알 수 없다.';
+    else if (address === '*') meaning = '특정 로컬 주소 하나로 제한하지 않고 연결을 기다린다.';
+    else meaning = '이 VM의 지정된 로컬 주소에서 연결을 기다린다.';
+    return local + ' 항목은 ' + meaning;
+  }
   function parseSs(lines) {
     const r = newRes();
     const listeners = [];
@@ -723,7 +741,7 @@
       r.message = '마지막 줄이 LISTEN 줄 형식이 아니다. 뒷부분이 잘렸을 수 있으므로 목록에 없는 포트를 "수신하지 않는다"고 단정하지 않는다.';
     } else {
       r.outcome = listening.length ? 'listening' : 'none';
-      r.message = listening.length ? 'VM에서 TCP 연결을 기다리는 수신 주소와 포트는 ' + listening.map(l => l.local).join(', ') + '이다. Windows PC에서 실제로 연결되는지는 1-9에서 검사한다.' : '이 출력에는 TCP 연결을 기다리는 LISTEN 줄이 없다.';
+      r.message = listening.length ? listening.map(describeSsListener).join(' ') + ' Windows PC에서 실제로 TCP 연결에 성공했는지는 1-9에서 따로 검사한다.' : '이 출력에는 TCP 연결을 기다리는 LISTEN 줄이 없다.';
     }
     return r;
   }
@@ -741,9 +759,7 @@
         addresses: hits.map(h => h.local),
         listeners: hits,
         lines: hits.map(h => h.line),
-        reason: hits.every(h => h.scope === 'loopback')
-          ? port + '번은 ' + hits.map(h => h.local).join(', ') + '에서만 기다린다. 자기 자신(loopback)에서 온 연결만 받고, 외부 PC의 연결은 받지 않는다.'
-          : port + '번을 ' + hits.map(h => h.local).join(', ') + '에서 기다린다.',
+        reason: hits.map(describeSsListener).join(' ') + ' 이 표는 서버의 수신 대기 상태를 보여 준다. TCP 연결 성공 여부는 클라이언트에서 실제 접속 대상 IP와 포트로 따로 검사한다.',
       };
     }
     if (res.status !== 'ok') return { state: 'unknown', reason: '출력 일부가 빠졌을 수 있어 ' + port + '번이 없다고 단정하지 않는다. ' + KINDS.ss.recopy, lines: [] };
@@ -1080,9 +1096,9 @@
       if (/^Warning: Permanently added /.test(t)) { v.keyAdded = true; ev(r, 'hostKey', l); return; }
       if ((m = /^(\S+)@(\S+?)'s password:/.exec(t))) { v.passwordPrompts++; v.user = v.user || m[1]; v.host = v.host || m[2]; ev(r, 'password', l); return; }
       if (/^Permission denied, please try again\.?$/.test(t)) { v.denied++; ev(r, 'error', l); return; }
-      if (/^\S+@\S+: Permission denied \(/.test(t)) { v.deniedFinal = true; ev(r, 'error', l); return; }
-      if ((m = /^ssh: connect to host (\S+) port (\d+): (.+)$/.exec(t))) { v.connectError = m[3].trim(); v.host = v.host || m[1]; ev(r, 'error', l); return; }
-      if ((m = /^ssh: Could not resolve hostname (\S+?):\s*(.*)$/.exec(t))) { v.resolveFail = m[1]; ev(r, 'error', l); return; }
+      if ((m = /^(\S+)@(\S+): Permission denied \(/.exec(t))) { v.deniedFinal = true; v.user = v.user || m[1]; v.host = v.host || m[2]; ev(r, 'error', l); return; }
+      if ((m = /^ssh: connect to host (\S+) port (\d+): (.+)$/.exec(t))) { v.connectError = m[3].trim(); v.host = v.host || m[1]; v.port = m[2]; ev(r, 'error', l); return; }
+      if ((m = /^ssh: Could not resolve hostname (\S+?):\s*(.*)$/.exec(t))) { v.resolveFail = m[1]; v.host = v.host || m[1]; ev(r, 'error', l); return; }
       if (/^Host key verification failed/.test(t)) { v.hostKeyFailed = true; ev(r, 'error', l); return; }
       if (/^Last login: /.test(t)) { v.lastLogin = true; ev(r, 'login', l); return; }
       if (/^Web console: |^Activate the web console/.test(t)) { ev(r, 'login', l); return; }
@@ -1096,7 +1112,7 @@
     if (v.lastLogin || v.linuxPrompt) {
       r.outcome = 'connected';
       r.message = (v.user && v.host ? v.host + '에 ' + v.user + ' 계정으로 ' : '') + '접속했다. 지금부터 이 창에서 입력하는 명령은 VM 안에서 실행된다.';
-      if (v.denied) r.notes.push('비밀번호를 ' + v.denied + '번 틀렸지만(Permission denied, please try again.) 다시 입력해 접속했다.');
+      if (v.denied) r.notes.push('인증 재시도 요청이 ' + v.denied + '번 나온 뒤 로그인에 성공했다. 마지막 프롬프트에서 접속 결과를 확인한다.');
       if (v.keyAdded) r.notes.push('Permanently added는 PowerShell에서 호스트 키를 저장했다는 기록이다. VM 콘솔의 지문과 대조했는지는 이 출력으로 알 수 없다.');
       if (!v.linuxPrompt) r.notes.push('Last login 줄은 보이지만 리눅스 프롬프트 줄은 붙여 넣지 않았다. 프롬프트가 $로 끝나는 줄로 바뀌었는지 화면에서 확인한다.');
     } else if (/timed out/i.test(err)) {
@@ -1113,7 +1129,7 @@
       r.message = '"' + v.resolveFail + '"를 접속할 컴퓨터의 주소로 찾지 못했다. @ 뒤에 0-2에서 확인한 VM의 IPv4 주소를 정확히 넣었는지 확인한다.';
     } else if (v.deniedFinal || v.denied) {
       r.status = 'fail'; r.outcome = 'denied';
-      r.message = '계정 이름이나 비밀번호가 틀렸다(Permission denied).' + (v.user === 'root' ? ' root 계정은 기본 설정상 비밀번호로 SSH 접속할 수 없으므로 일반 계정으로 접속한다.' : '');
+      r.message = 'SSH 서버가 로그인 인증을 거부했다(Permission denied). 접속에 사용한 계정 이름과 서버가 허용하는 인증 방식을 확인한다.' + (v.user === 'root' ? ' root로 접속을 시도했다. 실습에서 만든 일반 계정 이름을 확인한다.' : '');
     } else if (v.hostKeyFailed) {
       r.status = 'fail'; r.outcome = 'hostkey-refused';
       r.message = '호스트 키 확인 단계에서 접속이 중단됐다. 0-2의 VM 주소와 접속 대상을 먼저 확인한다. 다시 접속할 때 지문 질문이 나오면 다음 순서로 확인한다. ' + sshHostKeyGuide;
@@ -1292,5 +1308,5 @@
     return blocks.map(b => ({ shell: b.shell, command: b.command, output: b.lines.join('\n').replace(/\s+$/, '') }));
   }
 
-  return { analyze, ssPort, sshHostKeyGuide, classifyOs, parseSamples, parseCommand, detect: lines => detect(splitLines(lines)), STATUS, KINDS, PACKAGES };
+  return { analyze, ssPort, sshHostKeyGuide, classifyOs, parseSamples, parseCommand, segment, detect: lines => detect(splitLines(lines)), STATUS, KINDS, PACKAGES };
 });
