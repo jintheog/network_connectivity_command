@@ -1096,7 +1096,7 @@
     if (v.lastLogin || v.linuxPrompt) {
       r.outcome = 'connected';
       r.message = (v.user && v.host ? v.host + '에 ' + v.user + ' 계정으로 ' : '') + '접속했다. 지금부터 이 창에서 입력하는 명령은 VM 안에서 실행된다.';
-      if (v.denied) r.notes.push('비밀번호를 ' + v.denied + '번 틀렸지만(Permission denied, please try again.) 다시 입력해 접속했다.');
+      if (v.denied) r.notes.push('인증 재시도 요청이 ' + v.denied + '번 나온 뒤 로그인에 성공했다. 마지막 프롬프트에서 접속 결과를 확인한다.');
       if (v.keyAdded) r.notes.push('Permanently added는 PowerShell에서 호스트 키를 저장했다는 기록이다. VM 콘솔의 지문과 대조했는지는 이 출력으로 알 수 없다.');
       if (!v.linuxPrompt) r.notes.push('Last login 줄은 보이지만 리눅스 프롬프트 줄은 붙여 넣지 않았다. 프롬프트가 $로 끝나는 줄로 바뀌었는지 화면에서 확인한다.');
     } else if (/timed out/i.test(err)) {
@@ -1113,7 +1113,7 @@
       r.message = '"' + v.resolveFail + '"를 접속할 컴퓨터의 주소로 찾지 못했다. @ 뒤에 0-2에서 확인한 VM의 IPv4 주소를 정확히 넣었는지 확인한다.';
     } else if (v.deniedFinal || v.denied) {
       r.status = 'fail'; r.outcome = 'denied';
-      r.message = '계정 이름이나 비밀번호가 틀렸다(Permission denied).' + (v.user === 'root' ? ' root 계정은 기본 설정상 비밀번호로 SSH 접속할 수 없으므로 일반 계정으로 접속한다.' : '');
+      r.message = 'SSH 서버가 로그인 인증을 거부했다(Permission denied). 접속에 사용한 계정 이름과 서버가 허용하는 인증 방식을 확인한다.' + (v.user === 'root' ? ' root로 접속을 시도했다. 실습에서 만든 일반 계정 이름을 확인한다.' : '');
     } else if (v.hostKeyFailed) {
       r.status = 'fail'; r.outcome = 'hostkey-refused';
       r.message = '호스트 키 확인 단계에서 접속이 중단됐다. 0-2의 VM 주소와 접속 대상을 먼저 확인한다. 다시 접속할 때 지문 질문이 나오면 다음 순서로 확인한다. ' + sshHostKeyGuide;

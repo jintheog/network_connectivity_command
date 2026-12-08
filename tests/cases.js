@@ -559,11 +559,15 @@
       const d = A.analyze(MADE_UP.sshDenied, { expect: 'ssh' });
       t.eq([d.status, d.outcome, d.values.user], ['fail', 'denied', 'root']);
       t.ok(/root/.test(d.message), 'root 안내');
+      const keyOnly = A.analyze('ssh jin@192.0.2.20\njin@192.0.2.20: Permission denied (publickey).', { expect: 'ssh' });
+      t.eq(keyOnly.outcome, 'denied');
+      t.ok(keyOnly.message.includes('인증을 거부') && !keyOnly.message.includes('비밀번호가 틀'), '공개 키 인증 거부를 비밀번호 오류로 단정하지 않는다');
       const q = A.analyze(MADE_UP.sshHostQuestion, { expect: 'ssh' });
       t.eq([q.status, q.outcome], ['partial', 'host-question']);
       t.ok(/yes/.test(q.message), 'yes 안내');
       const f = A.analyze(MADE_UP.sshFirstLogin, { expect: 'ssh' });
       t.eq([f.status, f.outcome, f.values.denied, f.values.keyAdded], ['ok', 'connected', 1, true]);
+      t.ok(f.notes.some(note => note.includes('인증 재시도 요청이 1번')), '중간 재시도와 최종 로그인 성공을 구분한다');
       const n = A.analyze(MADE_UP.notFoundWinSsh, { expect: 'ssh' });
       t.eq([n.status, n.kind], ['notfound', 'ssh']);
       t.ok(/OpenSSH/.test(n.message), 'OpenSSH 안내');

@@ -585,7 +585,7 @@
     fixes: [
       ['timeout', 'Connection timed out: 정해진 시간 안에 VM에서 아무 응답도 받지 못했다. IP 주소를 잘못 입력했거나 VM이 꺼져 있을 수 있다. 0-2에서 확인한 주소와 VM 상태를 다시 확인한다.'],
       ['refused', 'Connection refused는 지정한 주소와 포트로 연결을 시도해 거절 응답을 받았다는 뜻이다. 먼저 VM 주소를 확인한다. VMware 화면 안의 VM 터미널에서 systemctl status sshd를 실행해 SSH 서비스를 확인하고, 꺼져 있으면 sudo systemctl enable --now sshd로 켠 뒤 다시 접속한다.'],
-      ['denied', 'Permission denied, please try again.: 계정 이름이나 비밀번호가 틀렸다. root 계정은 기본 설정상 비밀번호로 SSH 접속할 수 없으므로 일반 계정으로 접속한다.'],
+      ['denied', 'Permission denied가 나오면 SSH 서버까지 연결되어 로그인 인증 단계에 도달한 것이다. 이 줄만으로 어느 자격 증명이 잘못됐는지는 알 수 없다. 내 PC의 ssh 명령에서 @ 앞의 계정 이름을 확인한다. 마지막 줄이 Permission denied (publickey)라면 해당 계정에 등록한 공개 키와 내 PC에서 사용한 키가 짝을 이루는지 확인한다.'],
       ['nossh', '\'ssh\' 용어가 ... 인식되지 않습니다: Windows에 SSH 프로그램이 없다. Windows 설정의 \'선택적 기능\'에서 OpenSSH 클라이언트를 추가한다.'],
     ],
     fixesOutro: 'Connection timed out(응답 없음)과 Connection refused(거절 응답)의 차이는 1단계의 nc 실습에서 다시 다룬다.',
