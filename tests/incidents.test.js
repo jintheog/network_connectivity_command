@@ -88,7 +88,7 @@ test('SSH 실제 입력과 출력 교체 후 모범 기록 갱신',()=>{
   const st = T.newCase('ssh','real',{});
   T.saveRecord(st,{test:'ssh',...reading('ssh','ssh','win')});
   st.writing = ['이전 답']; st.compared = true; st.edit = 0;
-  T.saveRecord(st,{test:'ssh',...reading('ssh','ssh','win',0,'ssh tester@10.0.0.18\nLast login: Monday\n[tester@vm ~]$',{target:'10.0.0.18'})});
+  T.saveRecord(st,{test:'ssh',...reading('ssh','ssh','win',0,'ssh tester@10.0.0.18\nLast login: Monday\n[tester@vm ~]$',{target:'10.0.0.18',user:'tester'})});
   assert.equal(st.records.length,1); assert.equal(st.writing.length,0); assert.equal(st.compared,false);
   assert.match(T.conclusion('ssh',st.records),/로그인에 성공/);
 });
@@ -182,6 +182,57 @@ for (const [id,k,place,wrong,correct,why] of [
 const sshParams = {target:'10.0.0.18',port:'22',user:'tester'};
 const success = 'ssh tester@10.0.0.18\nLast login: Monday\n[tester@vm ~]$';
 const partial = "ssh tester@10.0.0.18\ntester@10.0.0.18's password:";
+const webParams = {target:'web.example.test',port:'443',path:'/status?full=1'};
+const webStatus = 'HTTP/2 200';
+test('명령 줄의 SSH 및 HTTPS 조건이 일치하면 근거를 기록한다',()=>{
+  const ssh = 'PS C:\\Users\\tester> ssh.exe -p2222 -l tester "vm.example.test"\nLast login: Monday';
+  const sshResult = reading('ssh','ssh','win',0,ssh,{...sshParams,target:'VM.Example.Test',port:'2222'});
+  assert.match(sshResult.fact,/로그인에 성공/);
+  assert.doesNotMatch(sshResult.fact,/대조할 수 없다/);
+  assert.equal(T.evidenceFeedback({analysis:sshResult,test:'ssh',line:'Last login: Monday'}),'');
+
+  const ui = screen('https');
+  const command = 'PS> curl.exe -sS -D - -o NUL "https://WEB.example.test/status?full=1"';
+  ui.inspect('web','win',webParams,command+'\nHTTP/1.1 200 Connection established\n\n'+webStatus);
+  ui.submit(webStatus);
+  assert.match(ui.host.innerHTML,/이번에 수집한 근거/);
+  assert.doesNotMatch(ui.host.innerHTML,/대조할 수 없다/);
+});
+test('SSH 명령의 계정·호스트·포트가 각각 다르면 근거 부족으로도 저장할 수 없다',()=>{
+  const ui = screen('ssh');
+  const output = 'ssh -p 2222 other@10.0.0.19\nLast login: Monday';
+  ui.inspect('ssh','win',sshParams,output);
+  assert.match(ui.status.textContent,/계정.*tester.*other.*호스트.*10\.0\.0\.18.*10\.0\.0\.19.*포트.*22.*2222/);
+  assert.doesNotMatch(ui.host.innerHTML,/data-action="save"/);
+  ui.submit('?');
+  assert.match(ui.status.textContent,/계정/);
+  assert.doesNotMatch(ui.host.innerHTML,/이번에 수집한 근거/);
+  ui.inspect('ssh','win',sshParams,success.replace('ssh tester@', 'ssh Tester@'));
+  assert.match(ui.status.textContent,/계정.*tester.*Tester/);
+});
+test('HTTPS 명령의 도메인·포트·경로가 다르면 기록을 막는다',()=>{
+  const ui = screen('https');
+  const output = I.command('web','win',webParams)+'\nHTTP/2 404\nPS> curl.exe https://other.example.test:8443/Status?full=0\n'+webStatus;
+  ui.inspect('web','win',webParams,output);
+  assert.match(ui.status.textContent,/호스트.*web\.example\.test.*other\.example\.test.*포트.*443.*8443.*경로.*\/status\?full=1.*\/Status\?full=0/);
+  ui.submit('?');
+  assert.doesNotMatch(ui.host.innerHTML,/이번에 수집한 근거/);
+});
+test('명령 줄 없는 SSH와 HTTPS 결과는 대조할 수 없는 항목을 표시하고 기록한다',()=>{
+  for (const [id,k,params,line,missing] of [
+    ['ssh','ssh',sshParams,'Last login: Monday',/계정·호스트·포트/],
+    ['ssh','ssh',sshParams,'tester@10.0.0.18: Permission denied (publickey).',/포트 값을/],
+    ['https','web',webParams,webStatus,/호스트·포트·경로/],
+    ['https','web',webParams,'curl: (7) Failed to connect to web.example.test port 443 after 100 ms',/경로 값을/],
+  ]) {
+    const ui = screen(id);
+    ui.inspect(k,'win',params,line);
+    ui.submit(line);
+    assert.match(ui.host.innerHTML,/이번에 수집한 근거/);
+    assert.match(ui.host.innerHTML,/명령 줄 없이 붙인 출력.*대조할 수 없다/);
+    assert.match(ui.host.innerHTML,missing);
+  }
+});
 test('고객 기록에 같은 SSH 재검사의 이전 성공과 최근 근거 부족을 함께 표시한다',()=>{
   const ui = screen('ssh');
   ui.inspect('ssh','win',sshParams,success); ui.submit('[tester@vm ~]$'); ui.click('back');

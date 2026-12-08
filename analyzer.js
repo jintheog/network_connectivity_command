@@ -90,6 +90,7 @@
   ];
   const BARE_COMMAND = /^(?:sudo\s+)?(?:ip|nslookup|ping|ss|nc|ncat|traceroute|cat|ssh|dig|tracert|ipconfig|dnf|yum)(?:\s|$)|^(?:Test-NetConnection|tnc)(?:\s|$)/i;
   const BARE_COMMAND_CS = /^(?:sudo\s+)?(?:ip|nslookup|ping|ss|nc|ncat|traceroute|cat|ssh|dig|tracert|ipconfig|dnf|yum)(?:\s|$)/;
+  const SESSION_COMMAND = /^(?:(?:sudo\s+)?ssh(?:\.exe)?|curl(?:\.exe)?)(?:\s+(?!\s*:)|$)/i;
   const LINUX_PROMPT = /^\s*(?:\[[^\]\s]+@[^\]]+\][$#]|[\w.-]+@[\w.-]+:[^\s$#]*[$#])/;
 
   function splitLines(text) {
@@ -120,6 +121,11 @@
         removed.push(raw);
         if (p.command) segs.push({ command: p.command, lines: [], promptLines: [raw] });
         else segs[segs.length - 1].promptLines.push(raw);
+        return;
+      }
+      if (SESSION_COMMAND.test(raw.trim())) {
+        removed.push(raw);
+        segs.push({ command: raw.trim(), lines: [], promptLines: [] });
         return;
       }
       if (raw.trim() === '^C') { segs[segs.length - 1].interrupted = true; removed.push(raw); return; }
@@ -205,8 +211,11 @@
     } else if (tool === 'dnf' || tool === 'yum') {
       const { pos } = positional(args, ['setopt', 'repo', 'enablerepo', 'disablerepo', 'releasever']);
       info.kind = 'dnf'; info.action = pos[0] || null; info.packages = pos.slice(1);
-    } else if (low === 'ssh') {
-      const { pos, opts } = positional(args, ['p', 'l', 'i', 'o', 'F', 'J', 'b', 'c', 'm', 'E']);
+    } else if (low === 'ssh' || low === 'ssh.exe') {
+      const sshArgs = cmd.trim().match(/[^\s"']+|"[^"]*"|'[^']*'/g).slice(sudo ? 2 : 1)
+        .map(a => a.replace(/^(['"])(.*)\1$/, '$2'))
+        .flatMap(a => /^-[pl]\S+/.test(a) ? [a.slice(0, 2), a.slice(2)] : [a]);
+      const { pos, opts } = positional(sshArgs, ['p', 'l', 'i', 'o', 'F', 'J', 'b', 'c', 'm', 'E']);
       const m = /^(?:([^@\s]+)@)?(\S+)$/.exec(pos[0] || '');
       info.kind = 'ssh'; info.user = m ? m[1] || opts.l || null : null; info.host = m ? m[2] : null; info.port = opts.p || null;
     }
@@ -1087,9 +1096,9 @@
       if (/^Warning: Permanently added /.test(t)) { v.keyAdded = true; ev(r, 'hostKey', l); return; }
       if ((m = /^(\S+)@(\S+?)'s password:/.exec(t))) { v.passwordPrompts++; v.user = v.user || m[1]; v.host = v.host || m[2]; ev(r, 'password', l); return; }
       if (/^Permission denied, please try again\.?$/.test(t)) { v.denied++; ev(r, 'error', l); return; }
-      if (/^\S+@\S+: Permission denied \(/.test(t)) { v.deniedFinal = true; ev(r, 'error', l); return; }
-      if ((m = /^ssh: connect to host (\S+) port (\d+): (.+)$/.exec(t))) { v.connectError = m[3].trim(); v.host = v.host || m[1]; ev(r, 'error', l); return; }
-      if ((m = /^ssh: Could not resolve hostname (\S+?):\s*(.*)$/.exec(t))) { v.resolveFail = m[1]; ev(r, 'error', l); return; }
+      if ((m = /^(\S+)@(\S+): Permission denied \(/.exec(t))) { v.deniedFinal = true; v.user = v.user || m[1]; v.host = v.host || m[2]; ev(r, 'error', l); return; }
+      if ((m = /^ssh: connect to host (\S+) port (\d+): (.+)$/.exec(t))) { v.connectError = m[3].trim(); v.host = v.host || m[1]; v.port = m[2]; ev(r, 'error', l); return; }
+      if ((m = /^ssh: Could not resolve hostname (\S+?):\s*(.*)$/.exec(t))) { v.resolveFail = m[1]; v.host = v.host || m[1]; ev(r, 'error', l); return; }
       if (/^Host key verification failed/.test(t)) { v.hostKeyFailed = true; ev(r, 'error', l); return; }
       if (/^Last login: /.test(t)) { v.lastLogin = true; ev(r, 'login', l); return; }
       if (/^Web console: |^Activate the web console/.test(t)) { ev(r, 'login', l); return; }
@@ -1299,5 +1308,5 @@
     return blocks.map(b => ({ shell: b.shell, command: b.command, output: b.lines.join('\n').replace(/\s+$/, '') }));
   }
 
-  return { analyze, ssPort, sshHostKeyGuide, classifyOs, parseSamples, parseCommand, detect: lines => detect(splitLines(lines)), STATUS, KINDS, PACKAGES };
+  return { analyze, ssPort, sshHostKeyGuide, classifyOs, parseSamples, parseCommand, segment, detect: lines => detect(splitLines(lines)), STATUS, KINDS, PACKAGES };
 });

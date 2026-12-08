@@ -71,7 +71,7 @@
   }
   function guide(k,place) {
     if (k === 'ssh') return '일반 사용자 계정을 쓴다. 처음 연결하면 VMware 콘솔에서 같은 종류의 호스트 키 지문을 대조한다. 일치할 때만 yes를 입력한다. 다르거나 확인할 수 없으면 멈추고 대상과 키 종류를 다시 확인한다. 명령 줄부터 로그인 뒤 VM 프롬프트 또는 마지막 오류까지 복사한다. 비밀번호는 옮기지 않는다.';
-    if (k === 'web') return '같은 HTTPS 경로로 GET 요청을 보낸다. 프롬프트가 돌아오면 HTTP 상태 줄부터 마지막 응답 헤더까지, 실패하면 첫 curl 오류부터 마지막 오류까지 옮긴다. 쿠키 등 민감한 헤더는 제외한다.';
+    if (k === 'web') return '같은 HTTPS 경로로 GET 요청을 보낸다. 실행한 명령 줄과 HTTP 상태 줄부터 마지막 응답 헤더 또는 curl 오류까지 옮긴다. 쿠키 등 민감한 헤더는 제외한다.';
     if (place === 'win' && k === 'ping') return '네 번 보낸 뒤 첫 Ping 줄부터 패킷 통계와 마지막 시간 줄까지 복사한다. 이름 오류만 나오면 그 줄을 옮긴다.';
     if (place === 'win' && k === 'dns') return '서버 이름과 주소부터 조회한 이름의 마지막 주소 또는 마지막 오류까지 복사한다.';
     const copy = D.CARDS[tests[k][1]].copy;
@@ -99,26 +99,68 @@
     });
     return {text:normalized.join('\n'),restore:line=>restored.get(line.trim()) || line};
   }
+  function compareConditions(fields, hasCommand) {
+    const different = [], missing = [];
+    for (const [label, expected, actual, normalize = String] of fields) {
+      if (actual == null) missing.push(label);
+      else if (normalize(actual) !== normalize(expected)) different.push(label+'(선택값 '+expected+', '+(hasCommand ? '명령값 ' : '출력값 ')+actual+')');
+    }
+    return {
+      mismatch: different.length ? '선택한 점검 조건과 다른 값이 있다. '+different.join(', ')+'.' : '',
+      limitation: missing.length ? ' '+(hasCommand ? '붙인 명령과 출력' : '명령 줄 없이 붙인 출력')+'에서 '+missing.join('·')+' 값을 대조할 수 없다.' : '',
+    };
+  }
+  const hostKey = value => value.toLowerCase().replace(/\.$/, '');
+  function readWeb(p,text) {
+    const used = A.segment(text).segments.filter(s => s.command || s.lines.some(l => l.trim()));
+    const isCurl = s => /^curl(?:\.exe)?(?:\s|$)/i.test(s.command || '');
+    const seg = used.findLast(isCurl) || used.at(-1);
+    const hasCommand = !!seg && isCurl(seg);
+    const urls = hasCommand ? [...seg.command.matchAll(/(?:^|\s)(?:--url=)?["']?(https?:\/\/[^\s"']+)/gi)] : [];
+    const url = urls.length === 1 ? /^(https?):\/\/(?:[^/?#]*@)?(\[[^\]]+\]|[^@:/?#]+)(?::(\d+))?([/?][^#]*)?(?:#.*)?$/i.exec(urls[0][1]) : null;
+    const line = seg?.lines.find(l=>/^HTTP\/\d(?:\.\d)?\s+[2-5]\d\d\b/i.test(l) && !/Connection established/i.test(l)) ||
+      seg?.lines.find(l=>/^curl: \(\d+\)/.test(l));
+    const failure = /^curl: \(\d+\) (?:Failed to connect to (\S+) port (\d+)|Could not resolve host: (\S+))/i.exec(line || '');
+    const suffix = url?.[4] || '';
+    const path = url && (suffix.startsWith('/') ? suffix : '/'+suffix);
+    const conditions = compareConditions([
+      ...(url ? [['프로토콜','https',url[1],hostKey]] : []),
+      ['호스트',p.target,url?.[2] || failure?.[1] || failure?.[3],hostKey],
+      ['포트',p.port,url ? url[3] || (url[1].toLowerCase() === 'https' ? 443 : 80) : failure?.[2],Number],
+      ['경로',p.path,path],
+    ], hasCommand);
+    return {line, ...conditions};
+  }
   function interpret(id,k,place,p,text,whole) {
     const key = tests[k][1];
     const insufficient = fact => ({fact,lines:[],next:k === 'ssh'
       ? 'Windows PowerShell에서 같은 계정·주소·포트로 SSH를 시도하고 명령 줄부터 로그인 뒤 VM 프롬프트 또는 마지막 오류 줄까지 다시 수집한다.'
       : '선택한 장비와 대상, 복사 시작·마지막 줄을 확인하고 다시 붙여 넣는다.', uncertain:true});
+    const mismatched = fact => ({...insufficient(fact), mismatch:true});
     if (!text.trim()) return insufficient('출력이 비어 있다.');
     if (k === 'web') {
-      const line = text.split(/\r?\n/).find(l=>/^HTTP\/\d(?:\.\d)?\s+[2-5]\d\d\b/i.test(l) && !/Connection established/i.test(l)) ||
-        text.split(/\r?\n/).find(l=>/^curl: \(\d+\)/.test(l));
-      return line ? {fact:line.startsWith('curl:') ? 'HTTPS 요청 중 curl 오류가 발생했다. 이 출력에서는 페이지 응답을 확인하지 못했다.' : 'HTTPS 요청에 '+line.trim()+' 응답을 받았다. 화면 내용은 별도로 확인한다.',lines:[line],next:follow.web} : insufficient('HTTP 상태 줄이나 curl 오류가 필요하다.');
+      const {line, mismatch, limitation} = readWeb(p,text);
+      if (mismatch) return mismatched(mismatch);
+      if (!line) return insufficient('HTTP 상태 줄이나 curl 오류가 필요하다.');
+      const fact = line.startsWith('curl:') ? 'HTTPS 요청 중 curl 오류가 발생했다. 이 출력에서는 페이지 응답을 확인하지 못했다.' : '붙인 출력에 '+line.trim()+' 응답이 있다. 화면 내용은 별도로 확인한다.';
+      return {fact:fact+limitation,lines:[line],next:follow.web};
     }
     const dnsText = k === 'dns' && place === 'win' ? windowsDns(text) : null;
     const r = A.analyze(dnsText?.text ?? text,{expect:place === 'win' && k === 'ping' ? 'win-ping' : D.CARDS[key].expect});
     const v = r.values, e = r.evidence;
+    const sshCommand = r.commandInfo?.kind === 'ssh' ? r.commandInfo : null;
+    const sshConditions = k === 'ssh' ? compareConditions([
+      ['계정',p.user,sshCommand?.user || v.user],
+      ['호스트',p.target,sshCommand?.host || v.host,hostKey],
+      ['포트',p.port,sshCommand?.host ? sshCommand.port || 22 : v.port,Number],
+    ], !!sshCommand) : null;
+    if (sshConditions?.mismatch) return mismatched(sshConditions.mismatch);
     if (r.status === 'notfound' && v.wrongPlace) return insufficient(places[place]+'에서 해당 명령을 다시 실행한다.');
     if (['other','empty','notfound'].includes(r.status) || !r.kind) return insufficient(r.message+' '+(r.recopy || ''));
     const observed = [v.computerName,v.remoteAddress,v.host,v.target,v.targetIp,v.destination,v.name].filter(x=>typeof x === 'string');
-    const portSeen = v.remotePort || v.port || (k === 'ssh' && r.commandInfo ? r.commandInfo.port || 22 : null);
-    if ((!['addr','ss'].includes(k) && observed.length && !observed.some(x=>x.toLowerCase() === p.target.toLowerCase())) ||
-        (['ssh','nc','tcp'].includes(k) && portSeen && Number(portSeen) !== Number(p.port)))
+    const portSeen = v.remotePort || v.port;
+    if ((!['addr','ss','ssh'].includes(k) && observed.length && !observed.some(x=>x.toLowerCase() === p.target.toLowerCase())) ||
+        (['nc','tcp'].includes(k) && portSeen && Number(portSeen) !== Number(p.port)))
       return insufficient('출력의 대상 주소·이름 또는 포트가 선택한 대상과 다르다.');
     let lines = C.answerLines({result:r,key}), fact = r.message, next = follow[k];
     if (k === 'addr') lines = (v.interfaces || []).filter(i=>!i.loopback && i.ipv4.length).map(i=>i.line);
@@ -132,7 +174,7 @@
       if (port.state === 'listening') fact = port.reason;
       else if (whole && port.state === 'not-listening') fact = port.reason;
       else return insufficient('붙인 범위에서는 해당 포트의 수신 여부를 확정하기 어렵다. 전체 표를 확인한다.');
-    } else if (!['ok','fail'].includes(r.status)) return insufficient(r.message+' '+(r.recopy || ''));
+    } else if (!['ok','fail'].includes(r.status)) return insufficient(r.message+(sshConditions?.limitation || '')+' '+(r.recopy || ''));
     if (k === 'dns') {
       if (r.outcome !== 'answer' && (v.serverAddress || v.failedServer || v.server)) fact += ' 조회에 사용한 서버는 '+(v.serverAddress || v.failedServer || v.server)+'다.';
       next = ({answer:'반환 주소가 의도한 서버인지 대조하고 고객이 쓰는 서비스 포트를 확인한다.',nxdomain:'고객이 입력한 이름의 철자와 도메인을 대조한다.',timeout:'VM에서 응답하지 않은 DNS 서버 주소로 ip route get을 실행한다.'})[r.outcome] || '조회한 DNS 서버와 오류 줄을 다시 확인한다.';
@@ -143,6 +185,7 @@
         fact = 'SSH 로그인에 성공했다. '+fact;
       }
       if (r.outcome === 'denied') fact = '이 인증 시도가 거절됐다. 원인은 이 줄만으로 특정할 수 없다.';
+      fact += sshConditions.limitation;
       next = r.outcome === 'denied' ? 'VM 콘솔에서 사용한 계정과 서버에서 허용한 인증 방식을 확인한다.' : r.outcome === 'connected' ? '이번 시도에서는 로그인에 성공했다. 고객이 실패했던 시점의 대상과 계정을 대조한다.' : 'VMware 콘솔에서 VM 주소와 SSH 포트의 수신 상태를 확인한다.';
     } else if (k === 'tcp') {
       if (!v.remotePort || !v.remoteAddress || v.tcpTestSucceeded == null) return insufficient('RemoteAddress, RemotePort, TcpTestSucceeded 줄을 함께 확인한다.');

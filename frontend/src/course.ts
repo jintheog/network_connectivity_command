@@ -11,6 +11,7 @@ export interface Reading {
   lines: string[]
   next: string
   uncertain?: boolean
+  mismatch?: boolean
 }
 export interface Attempt extends Reading {
   place: Place

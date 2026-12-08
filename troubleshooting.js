@@ -37,6 +37,7 @@
   }
   function evidenceFeedback(d) {
     const a = d.analysis;
+    if (a?.mismatch) return a.fact+' '+a.next;
     if (!a || !d.line) return '근거 줄을 선택한다. 증거가 부족하면 근거 부족을 고른다.';
     if (a.uncertain && d.line !== '?') return a.fact+' 근거 부족으로 기록하거나 출력을 다시 옮긴다.';
     if (!a.uncertain && !a.lines.some(l=>l.trim() === d.line)) return evidenceHint(d);
@@ -89,7 +90,7 @@
         '<label>'+ (mock?'이 검사의 예시 출력':'실제 터미널 출력 또는 오류')+'<textarea data-field="text" rows="7"'+(mock?' readonly':'')+'>'+esc(d.text)+'</textarea></label>'+
         (d.test==='ss'?'<label><input type="checkbox" data-field="whole"'+(d.whole?' checked':'')+'> 콘솔 또는 예시에서 제목부터 마지막 줄까지 전체 표를 확인했다.</label>':'')+
         button('read','출력 읽기')+button('back','검사 선택으로')+
-        (d.analysis?'<section class="lab-step"><label>'+questions[d.test]+'<select data-field="line"><option value="">근거 줄 선택</option>'+C.lineOptions(d.text,d.line,esc)+'<option value="?"'+(d.line==='?'?' selected':'')+'>근거 부족</option></select></label>'+
+        (d.analysis && !d.analysis.mismatch ? '<section class="lab-step"><label>'+questions[d.test]+'<select data-field="line"><option value="">근거 줄 선택</option>'+C.lineOptions(d.text,d.line,esc)+'<option value="?"'+(d.line==='?'?' selected':'')+'>근거 부족</option></select></label>'+
         button('save','근거 확인하고 기록')+'</section>':'');
     }
     function report(st) {
@@ -156,6 +157,10 @@
         const d = st.draft;
         if (!d.text.trim()) return notice('출력 또는 오류 줄을 먼저 입력한다.');
         d.analysis = I.interpret(id,d.test,d.place,d.p,d.text,d.whole);
+        if (d.analysis.mismatch) {
+          render();
+          return notice(evidenceFeedback(d));
+        }
       } else if (act === 'save') {
         const d = st.draft, a = d.analysis;
         const message = evidenceFeedback(d);
