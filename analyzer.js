@@ -216,8 +216,13 @@
         .map(a => a.replace(/^(['"])(.*)\1$/, '$2'))
         .flatMap(a => /^-[pl]\S+/.test(a) ? [a.slice(0, 2), a.slice(2)] : [a]);
       const { pos, opts } = positional(sshArgs, ['p', 'l', 'i', 'o', 'F', 'J', 'b', 'c', 'm', 'E']);
-      const m = /^(?:([^@\s]+)@)?(\S+)$/.exec(pos[0] || '');
-      info.kind = 'ssh'; info.user = m ? m[1] || opts.l || null : null; info.host = m ? m[2] : null; info.port = opts.p || null;
+      const destination = pos[0] || '';
+      const uri = /^ssh:\/\/(?:(?:([^@/?#]+))@)?(\[[^\]]+\]|[^:/?#@]+)(?::(\d+))?\/?$/i.exec(destination);
+      const host = uri || /^(?:([^@\s]+)@)?(\S+)$/.exec(destination);
+      info.kind = 'ssh';
+      info.user = host ? host[1] || opts.l || null : null;
+      info.host = host ? host[2] : null;
+      info.port = opts.p || uri?.[3] || null;
     }
     else if (low === 'ipconfig') info.kind = 'ipconfig';
     else if (low === 'tracert') info.kind = 'tracert';

@@ -184,6 +184,18 @@ const success = 'ssh tester@10.0.0.18\nLast login: Monday\n[tester@vm ~]$';
 const partial = "ssh tester@10.0.0.18\ntester@10.0.0.18's password:";
 const webParams = {target:'web.example.test',port:'443',path:'/status?full=1'};
 const webStatus = 'HTTP/2 200';
+test('SSH URI의 계정·호스트·포트로 점검 조건을 대조한다',()=>{
+  const output = 'PS> ssh ssh://tester@vm.example.test:2222\nLast login: Monday';
+  const params = {...sshParams,target:'vm.example.test',port:'2222'};
+  const inspect = text => reading('ssh','ssh','win',0,text,params);
+  assert.deepEqual([...inspect(output).lines], ['Last login: Monday']);
+  for (const [from,to,label] of [['tester','other','계정'],['vm.example.test','other.test','호스트'],['2222','2223','포트']]) {
+    const result = inspect(output.replace(from,to));
+    assert.equal(result.mismatch,true);
+    assert.ok(result.fact.includes(label));
+    assert.equal(result.lines.length,0);
+  }
+});
 test('명령 줄의 SSH 및 HTTPS 조건이 일치하면 근거를 기록한다',()=>{
   const ssh = 'PS C:\\Users\\tester> ssh.exe -p2222 -l tester "vm.example.test"\nLast login: Monday';
   const sshResult = reading('ssh','ssh','win',0,ssh,{...sshParams,target:'VM.Example.Test',port:'2222'});
