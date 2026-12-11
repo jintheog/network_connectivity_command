@@ -233,6 +233,27 @@ export function Report({
   newCheck: () => void
   setFeedback: (s: string) => void
 }) {
+  function downloadReport() {
+    const sections = [
+      'SSH 접속 점검 기록 · ' + sources[g.mode],
+      ...g.records.map((r, i) => [
+        (i + 1) + '. ' + places[r.place],
+        '안내된 명령  ' + r.cmd,
+        '선택한 근거  ' + (r.line === '?' ? '근거 부족' : r.line),
+        r.fact,
+      ].join('\n')),
+      '내 고객 답변',
+      ...lesson.questions.map((question, i) => question + '\n' + g.answers[i]),
+      '앱의 해설 · 다음 점검\n' + grading.conclusion('ssh', g.records),
+    ]
+    const file = new Blob(['\uFEFF', sections.join('\n\n')], { type: 'text/plain;charset=utf-8' })
+    const url = URL.createObjectURL(file)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = 'SSH-점검-기록-' + sources[g.mode] + '.txt'
+    link.click()
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }
   return (
     <>
       <h3>수집한 근거 · {sources[g.mode]}</h3>
@@ -287,6 +308,7 @@ export function Report({
           <h3>앱의 해설 · 다음 점검</h3>
           <p>{grading.conclusion('ssh', g.records)}</p>
           <button onClick={() => change({ phase: 4 })}>답변 수정</button>
+          <button onClick={downloadReport}>점검 기록 다운로드 (.txt)</button>
         </>
       )}
     </>
